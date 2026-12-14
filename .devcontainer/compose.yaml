@@ -1,0 +1,37 @@
+name: mayu-ams-app
+
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/java:21
+    volumes:
+      - ..:/workspaces/mayu-ams-app:cached
+      - claude-config:/home/vscode/.claude
+    environment:
+      CLAUDE_CONFIG_DIR: /home/vscode/.claude
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: mayu_ams_app
+      DB_USER: mayu_ams_app
+      DB_PASSWORD: localdev
+    command: sleep infinity
+    depends_on:
+      - db
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: mayu_ams_app
+      MYSQL_USER: mayu_ams_app
+      MYSQL_PASSWORD: localdev
+      MYSQL_ROOT_PASSWORD: localroot
+      TZ: Asia/Tokyo
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - db-data:/var/lib/mysql
+
+volumes:
+  claude-config:
+  db-data:

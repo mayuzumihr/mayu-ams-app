@@ -1,0 +1,33 @@
+# Build
+target/
+build/
+.gradle/
+out/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+
+# Secrets / local env (never commit)
+.env
+.env.*
+*-key.json
+*credentials*.json
+application-local*.properties
+application-local*.yml
+
+# Logs / temp
+*.log
+logs/
+tmp/
+
+# DB dumps
+*.sql.gz
+old-schema.sql
+
+# Claude Code (personal settings only; project settings are committed)
+.claude/settings.local.json
