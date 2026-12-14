@@ -12,11 +12,12 @@
 - `ams-common/` : エンティティ、リポジトリ、共通処理
 - `ams-migrate/`: 旧 Cloud Shell プロジェクトから移した資料
   - `schema-mysql84.sql` : **スキーマの正本**（MySQL 8.4 用）
-  - `old-schema.sql` : 元の MariaDB 11.8 のダンプ（参考用。編集しない）
+  - `old-schema.sql` : 元の MariaDB 11.8 のダンプ（参考用。編集しない。`.gitignore` 対象で Git 管理外）
   - `cloudshell_inventory.sh` : Cloud Shell 環境の棚卸しスクリプト
 - `ams-db/`     : 将来の Flyway マイグレーション用（当面は使わない）
 - `ams-web/`    : 出席登録の Web アプリ → Cloud Run サービス `ams-web`
 - `ams-trans/`  : UI なしのデータ転送バッチ → Cloud Run Jobs `ams-trans`
+- `infra/db-vm/`: 試作用 DB（GCE の VM 上の MySQL 8.4）の構築スクリプト。使い方は同じフォルダーの README.md
 
 ## 技術スタック
 
