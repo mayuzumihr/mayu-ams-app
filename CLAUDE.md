@@ -4,11 +4,17 @@
 
 > 注意: 同じ出席管理の別リポジトリ（neec-eiso-ams）が存在するが、公開相手・GCP プロジェクト・DB はすべて別。
 > このリポジトリでは neec-eiso-ams のリソースや設定を参照・変更しないこと。
+> 例外: DB スキーマは neec-eiso-ams のもの（旧 Cloud Shell プロジェクト）を土台として流用することにした（2026-12-14 決定）。
+> 流用するのはスキーマ定義のコピーだけで、neec-eiso-ams の DB・GCP リソース・設定にはこれまでどおり触れない。
 
 ## 構成
 
 - `ams-common/` : エンティティ、リポジトリ、共通処理
-- `ams-db/`     : Flyway マイグレーション（スキーマの正本は `ams-db/src/main/resources/db/migration`）
+- `ams-migrate/`: 旧 Cloud Shell プロジェクトから移した資料
+  - `schema-mysql84.sql` : **スキーマの正本**（MySQL 8.4 用）
+  - `old-schema.sql` : 元の MariaDB 11.8 のダンプ（参考用。編集しない）
+  - `cloudshell_inventory.sh` : Cloud Shell 環境の棚卸しスクリプト
+- `ams-db/`     : 将来の Flyway マイグレーション用（当面は使わない）
 - `ams-web/`    : 出席登録の Web アプリ → Cloud Run サービス `ams-web`
 - `ams-trans/`  : UI なしのデータ転送バッチ → Cloud Run Jobs `ams-trans`
 
@@ -26,7 +32,10 @@
 
 ## ルール
 
-- スキーマ変更は必ず Flyway の新しいマイグレーションファイル（`V{n}__説明.sql`）で行う。既存のマイグレーションは書き換えない
+- 当面 Flyway は使わない。スキーマ変更は `ams-migrate/schema-mysql84.sql` を直接編集する
+  - テーブルは外部キーの依存順に並べる（参照先を先に書く）
+  - MySQL 8.4 で警告が出ない書き方にする（整数型の表示幅は書かない、真偽値は `BOOLEAN`、JSON は `JSON` 型）
+  - Flyway を導入するときは、その時点の `schema-mysql84.sql` を `V1__init.sql` にする
 - パスワード・鍵・接続情報をコードや設定ファイルに書かない。環境変数 / Secret Manager を使う
 - 学生の実データ（氏名・学籍番号など）をテストデータやログに含めない
 - `main` へ直接 push しない。ブランチを切って PR を作る
