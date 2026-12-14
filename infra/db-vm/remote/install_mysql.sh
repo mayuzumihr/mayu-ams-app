@@ -45,6 +45,19 @@ EOF
 systemctl daemon-reload
 
 # ---------------------------------------------------------------------
+log "スワップ（メモリ 2GB 未満の VM のみ。メモリ不足で MySQL が強制終了されるのを防ぐ）"
+MEM_MB=$(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo)
+echo "メモリ: ${MEM_MB}MB"
+if [ "$MEM_MB" -lt 2048 ] && ! swapon --show=NAME --noheadings | grep -q '^/swapfile$'; then
+  [ -f /swapfile ] || { fallocate -l 1G /swapfile; chmod 600 /swapfile; mkswap /swapfile; }
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  echo 'vm.swappiness = 10' > /etc/sysctl.d/90-ams-swap.conf
+  sysctl -q -p /etc/sysctl.d/90-ams-swap.conf
+fi
+swapon --show
+
+# ---------------------------------------------------------------------
 log "MySQL 公式 APT リポジトリ（$MYSQL_SERIES）"
 apt-get update -q
 apt-get install -y -q lsb-release gnupg wget ca-certificates
@@ -78,6 +91,16 @@ default-time-zone    = '$DB_TIME_ZONE'
 # X Protocol（33060）は使わない
 mysqlx               = OFF
 EOF
+if [ "$MEM_MB" -lt 2048 ]; then
+  cat >> /etc/mysql/mysql.conf.d/zz-ams.cnf <<'EOF'
+
+# --- メモリ 2GB 未満の VM 向け（e2-micro など） ---
+innodb_buffer_pool_size = 128M
+max_connections         = 50
+# performance_schema は常に数百 MB を使うので止める（性能の詳しい調査はできなくなる）
+performance_schema      = OFF
+EOF
+fi
 systemctl enable mysql
 systemctl restart mysql
 

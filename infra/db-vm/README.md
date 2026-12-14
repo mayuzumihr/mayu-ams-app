@@ -5,7 +5,9 @@
 
 ## 構成
 
-- VM `ams-db`（e2-small / Debian 12、asia-northeast1-b）。外部 IP は持たない
+- VM `ams-db`（e2-micro：メモリ 1GB / Debian 12、asia-northeast1-b）。外部 IP は持たない
+  - メモリが 2GB 未満の場合、`03` がスワップ 1GB と MySQL の省メモリ設定（performance_schema オフなど）を入れる
+  - 作成済みの VM のマシンタイプを変えるときは、`config.sh` を直してから `change_machine_type.sh` を実行する（VM が一度止まる）
 - MySQL のデータは別ディスク `ams-db-data` に置く（VM を消してもディスクは残る）
 - 3306 番ポートに接続できるのは次の 2 つだけ
   - VPC 内（Cloud Run の Direct VPC egress）

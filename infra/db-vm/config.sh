@@ -18,7 +18,7 @@ IAP_RANGE=35.235.240.0/20                # IAP TCP 転送の送信元（Google �
 
 # --- VM ---
 VM_NAME=ams-db
-VM_MACHINE_TYPE=e2-small
+VM_MACHINE_TYPE=e2-micro                 # 2 vCPU（共有）・メモリ 1GB
 VM_IMAGE_FAMILY=debian-12
 VM_IMAGE_PROJECT=debian-cloud
 VM_BOOT_DISK_SIZE=10GB
