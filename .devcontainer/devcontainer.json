@@ -9,8 +9,16 @@
       "version": "21",
       "installMaven": "true"
     },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts"
+    },
     "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
   },
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/java",
+    "ghcr.io/devcontainers/features/node",
+    "ghcr.io/anthropics/devcontainer-features/claude-code"
+  ],
   "forwardPorts": [8080],
   "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.m2 /home/vscode/.claude && sudo apt-get update && sudo apt-get install -y --no-install-recommends default-mysql-client",
   "customizations": {
@@ -22,3 +30,4 @@
     }
   }
 }
+
