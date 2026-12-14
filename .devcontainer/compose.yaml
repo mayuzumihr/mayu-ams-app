@@ -6,6 +6,7 @@ services:
     volumes:
       - ..:/workspaces/mayu-ams-app:cached
       - claude-config:/home/vscode/.claude
+      - m2-cache:/home/vscode/.m2
     environment:
       CLAUDE_CONFIG_DIR: /home/vscode/.claude
       SPRING_PROFILES_ACTIVE: local
@@ -34,4 +35,5 @@ services:
 
 volumes:
   claude-config:
+  m2-cache:
   db-data:
