@@ -26,6 +26,8 @@ g iam service-accounts describe "$RUNTIME_SA" >/dev/null 2>&1 \
   || g iam service-accounts create "$RUNTIME_SA_NAME" --display-name="mayu-ams-web (Cloud Run runtime)"
 
 log "実行用のサービスアカウントに、シークレットを読む権限"
+# ないシークレットがあっても残りの準備は続け、最後にエラーで終わる（ないままデプロイすると Cloud Run の起動で失敗するため）
+MISSING_SECRETS=()
 for secret in "$DB_SECRET" "${IDP_SECRETS[@]}"; do
   if g secrets describe "$secret" >/dev/null 2>&1; then
     g secrets add-iam-policy-binding "$secret" --member="serviceAccount:$RUNTIME_SA" \
@@ -33,6 +35,7 @@ for secret in "$DB_SECRET" "${IDP_SECRETS[@]}"; do
     echo "$secret: OK"
   else
     echo "$secret: まだありません（README の「ID サービスのシークレット」を見て作り、もう一度実行してください）" >&2
+    MISSING_SECRETS+=("$secret")
   fi
 done
 
@@ -77,6 +80,14 @@ fi
 g iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$WIF_POOL/attribute.repository/$GITHUB_REPO" \
   --format=none
+
+if [ ${#MISSING_SECRETS[@]} -gt 0 ]; then
+  echo >&2
+  echo "エラー: Secret Manager に次のシークレットがありません: ${MISSING_SECRETS[*]}" >&2
+  echo "README の「ID サービスのシークレット」の手順で、この名前のとおりに作ってから、もう一度実行してください" >&2
+  echo "（今あるシークレット: $(g secrets list --format='value(name)' | tr '\n' ' ')）" >&2
+  exit 1
+fi
 
 log "完了"
 cat <<EOF

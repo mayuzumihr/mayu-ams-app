@@ -40,6 +40,9 @@ DB の `t_tenant_idps` で、ID サービスごとにシークレットの名前
 infra/cloud-run/01_setup.sh
 ```
 
+シークレットの名前は `t_tenant_idps.client_secret_name`（と `config.sh` の `IDP_SECRETS`）のとおりにする。
+Secret Manager にないシークレットがあると、`01_setup.sh` は残りの準備をしたうえで、最後にエラーで終わる（その名前で作り、もう一度実行する）。
+
 最後に表示される 2 つの値を、GitHub の Settings → Secrets and variables → Actions → **Variables** に登録する
 （`GCP_WIF_PROVIDER`、`GCP_DEPLOY_SA`）。
 
