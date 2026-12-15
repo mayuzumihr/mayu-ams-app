@@ -126,7 +126,8 @@ class ListNavigationIntegrationTest extends IntegrationTestBase {
 
         jdbc.sql("""
                 INSERT INTO t_lectures (tenant_code, lecture_code, lecture_name)
-                SELECT 'NEEC', CONCAT('P', LPAD(seq, 9, '0')), CONCAT('ページ送り', seq) FROM seq_1_to_60
+                WITH RECURSIVE seq (seq) AS (SELECT 1 UNION ALL SELECT seq + 1 FROM seq WHERE seq < 60)
+                SELECT 'NEEC', CONCAT('P', LPAD(seq, 9, '0')), CONCAT('ページ送り', seq) FROM seq
                 """).update();
 
         String first = get("/lectures").andReturn().getResponse().getContentAsString();
@@ -146,7 +147,8 @@ class ListNavigationIntegrationTest extends IntegrationTestBase {
     void pageSizeDecidesRowsAndIsKept() throws Exception {
         jdbc.sql("""
                 INSERT INTO t_lectures (tenant_code, lecture_code, lecture_name)
-                SELECT 'NEEC', CONCAT('P', LPAD(seq, 9, '0')), CONCAT('ページ送り', seq) FROM seq_1_to_160
+                WITH RECURSIVE seq (seq) AS (SELECT 1 UNION ALL SELECT seq + 1 FROM seq WHERE seq < 160)
+                SELECT 'NEEC', CONCAT('P', LPAD(seq, 9, '0')), CONCAT('ページ送り', seq) FROM seq
                 """).update();
         int total = count("SELECT COUNT(*) FROM t_lectures WHERE tenant_code = 'NEEC'");
 

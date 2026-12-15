@@ -161,6 +161,8 @@ class LectureInstructorRepository {
      *
      * <p>ユーザー ID は大文字・小文字を区別しない（DB と同じ）。
      * 同時に追加されて DB が「やり直して」と返したら、やり直す（{@link ConflictRetry}）。先に入った人は「すでに担当」になる。
+     * そのために、すでに担当かどうかはロックを取って読む（{@code FOR SHARE}）。MySQL では、ふつうに読むと前のスナップショットのままで、
+     * 同時に入ったものが見えず、「0 名を追加」とだけ出てしまう。ロックを取ると、同時に追加した人どうしはデッドロックになり、やり直しで「すでに担当」になる。
      *
      * @param tenant      ログインしている人のテナント
      * @param lectureCode 講義コード
@@ -190,6 +192,7 @@ class LectureInstructorRepository {
                   FROM t_lecture_instructors
                  WHERE tenant_code = :tenant AND lecture_code = :lectureCode AND user_id IN (:userIds)
                  ORDER BY user_id
+                   FOR SHARE
                 """)
                 .param("lectureCode", lectureCode)
                 .param("userIds", userIds)

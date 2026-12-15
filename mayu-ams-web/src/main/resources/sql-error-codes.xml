@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE beans PUBLIC "-//SPRING//DTD BEAN 2.0//EN" "https://www.springframework.org/dtd/spring-beans-2.0.dtd">
+
+<!--
+  DB のエラー番号から Spring の例外への対応（spring-jdbc の org/springframework/jdbc/support/sql-error-codes.xml の MySQL を写したもの）。
+
+  足したもの：dataIntegrityViolationCodes に 3819（確認制約 CHECK に反した）。
+  MySQL の 3819 は SQLSTATE が HY000 なので、この表がないと UncategorizedSQLException になる
+  （MariaDB の 4025 は 23000 なので DataIntegrityViolationException になっていた）。
+  アプリは DataIntegrityViolationException を受け止めて画面に出す（AttributeSettingRepository・DataCsv など）。
+
+  このファイルがクラスパスの直下にあると、Spring はエラー番号で例外を選ぶ（SQLErrorCodeSQLExceptionTranslator）。
+  ここにない番号は、今までどおり SQLException の種類で選ぶ（SQLExceptionSubclassTranslator）。
+  spring-jdbc を上げたときは、元のファイルの MySQL と見比べる。
+-->
+<beans>
+
+	<bean id="MySQL" class="org.springframework.jdbc.support.SQLErrorCodes">
+		<property name="databaseProductNames">
+			<list>
+				<value>MySQL</value>
+				<value>MariaDB</value>
+			</list>
+		</property>
+		<property name="badSqlGrammarCodes">
+			<value>1054,1064,1146</value>
+		</property>
+		<property name="duplicateKeyCodes">
+			<value>1062</value>
+		</property>
+		<property name="dataIntegrityViolationCodes">
+			<value>630,839,840,893,1169,1215,1216,1217,1364,1451,1452,1557,3819</value>
+		</property>
+		<property name="dataAccessResourceFailureCodes">
+			<value>1</value>
+		</property>
+		<property name="cannotAcquireLockCodes">
+			<value>1205,3572</value>
+		</property>
+		<property name="deadlockLoserCodes">
+			<value>149,1213</value>
+		</property>
+	</bean>
+
+</beans>

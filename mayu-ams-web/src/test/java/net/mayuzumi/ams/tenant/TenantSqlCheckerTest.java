@@ -31,6 +31,12 @@ class TenantSqlCheckerTest {
     }
 
     @Test
+    void lockingRead() {
+        ok("SELECT user_id FROM t_lecture_instructors WHERE tenant_code = :tenant AND lecture_code = :code ORDER BY user_id FOR SHARE");
+        ng("SELECT user_id FROM t_lecture_instructors WHERE lecture_code = :code FOR SHARE");
+    }
+
+    @Test
     void orDoesNotRestrict() {
         ng("SELECT l.lecture_code FROM t_lectures l WHERE l.tenant_code = :tenant OR l.lecture_code = 'X'");
         ok("SELECT l.lecture_code FROM t_lectures l WHERE l.tenant_code = :tenant AND (l.lecture_code = 'X' OR l.lecture_code = 'Y')");

@@ -149,6 +149,7 @@ public class LectureStudentRepository {
      *
      * <p>講義にすでに時限（{@code t_lecture_periods}）があれば、追加した学生の出席を未入力の区分で作る。
      * 同時に追加されて DB が「やり直して」と返したら、やり直す（{@link ConflictRetry}）。先に入った学生は「すでに履修」になる。
+     * そのために、すでに履修かどうかはロックを取って読む（{@code FOR SHARE}。理由は {@link LectureInstructorRepository} の講義担当の追加と同じ）。
      *
      * @param tenant      ログインしている人のテナント
      * @param lectureCode 講義コード
@@ -175,6 +176,7 @@ public class LectureStudentRepository {
                 SELECT student_code
                   FROM t_enrollments
                  WHERE tenant_code = :tenant AND lecture_code = :lectureCode AND student_code IN (:codes)
+                   FOR SHARE
                 """)
                 .param("lectureCode", lectureCode)
                 .param("codes", studentCodes)
