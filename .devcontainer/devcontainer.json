@@ -22,7 +22,7 @@
     "ghcr.io/anthropics/devcontainer-features/claude-code"
   ],
   "forwardPorts": [8080],
-  "postCreateCommand": "sudo mkdir -p /home/vscode/.m2 /home/vscode/.claude && sudo chown -R vscode:vscode /home/vscode/.m2 /home/vscode/.claude && sudo apt-get update && sudo apt-get install -y --no-install-recommends default-mysql-client",
+  "postCreateCommand": "sudo mkdir -p /home/vscode/.m2 /home/vscode/.claude /home/vscode/.config/gh && sudo chown -R vscode:vscode /home/vscode/.m2 /home/vscode/.claude /home/vscode/.config && sudo apt-get update && sudo apt-get install -y --no-install-recommends default-mysql-client",
   "customizations": {
     "vscode": {
       "extensions": [
