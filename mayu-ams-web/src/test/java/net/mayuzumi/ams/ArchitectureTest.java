@@ -112,6 +112,7 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule static_fields_are_final = fields()
             .that().areStatic()
+            .and().haveNameNotMatching("\\$SWITCH_TABLE\\$.*")
             .should().beFinal()
             .because("static な値は全テナントで共有される");
 
