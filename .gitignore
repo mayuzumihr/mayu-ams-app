@@ -7,9 +7,7 @@ out/
 # IDE / OS
 .idea/
 *.iml
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
+.vscode/
 .DS_Store
 
 # Secrets / local env (never commit)
