@@ -41,6 +41,17 @@ DB_NAME=mayu_ams_app
 DB_USER=mayu_ams_app
 DB_SECRET=ams-db-password                # パスワードを置く Secret Manager のシークレット名
 
+# --- バックアップ（05_backup.sh） ---
+# 1. データ用ディスクのスナップショット（ディスクごと戻す）
+SNAPSHOT_POLICY=ams-db-data-daily        # スナップショットのスケジュール（リソース ポリシー）
+SNAPSHOT_START_UTC=18:00                 # 開始時刻（UTC。18:00 = 日本時間 3:00）。毎日
+SNAPSHOT_RETENTION_DAYS=7
+# 2. mysqldump を Cloud Storage へ（表・行の単位で戻す。VM の外に置く）
+BACKUP_BUCKET="$PROJECT-db-backup"       # バケット名は全世界で一意
+BACKUP_PREFIX=mysqldump
+BACKUP_RETENTION_DAYS=30                 # これより古いダンプはライフサイクルで消す
+BACKUP_TIME_JST=02:00                    # 毎日この時刻（日本時間）に VM の systemd タイマーで実行
+
 # ---------------------------------------------------------------------
 
 # 必ず対象プロジェクトを明示して gcloud を呼ぶ（gcloud の既定プロジェクトに依存しない）
