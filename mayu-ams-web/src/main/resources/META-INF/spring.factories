@@ -1,0 +1,4 @@
+# 起動の失敗の分析（ams の設定に不備があるとき、ログに理由と直し方を出す）
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+net.mayuzumi.ams.web.CsvUploadLimitsFailureAnalyzer,\
+net.mayuzumi.ams.web.SettingsFailureAnalyzer

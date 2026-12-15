@@ -1,0 +1,120 @@
+# mayu-ams-web のテストと、Cloud Run へのデプロイ
+#   PR：テストだけ
+#   main への push（mayu-ams-web・スキーマ・この workflow が変わったとき）と手動実行：テストのあとにデプロイ
+# GCP の準備は infra/cloud-run/README.md。値を変えたら infra/cloud-run/config.sh も同じにする
+name: mayu-ams-web
+
+on:
+  pull_request:
+    paths:
+      - mayu-ams-web/**
+      - ams-migrate/schema-mysql84.sql
+      - .github/workflows/mayu-ams-web-deploy.yml
+  push:
+    branches: [main]
+    paths:
+      - mayu-ams-web/**
+      - ams-migrate/schema-mysql84.sql
+      - .github/workflows/mayu-ams-web-deploy.yml
+  workflow_dispatch:
+
+# 同じブランチのデプロイを重ねない（あとから来たものは、前のものが終わるのを待つ）
+concurrency:
+  group: mayu-ams-web-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_ID: mayu-ams-proto-stg
+  REGION: asia-northeast1
+  SERVICE: mayu-ams-web
+  AR_REPO: ams
+  RUNTIME_SA: mayu-ams-web@mayu-ams-proto-stg.iam.gserviceaccount.com
+  # DB（infra/db-vm/config.sh）
+  DB_IP_NAME: ams-db-internal-ip
+  DB_NAME: mayu_ams_app
+  DB_USER: mayu_ams_app
+  DB_SECRET: ams-db-password
+  NETWORK: default
+  SUBNET: default
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mayu-ams-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # 結合テストは Testcontainers で MySQL 8.4 を動かす（ランナーの Docker を使う）
+      - name: Test and package
+        run: ./mvnw -B -ntp verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: mayu-ams-web/target/app.jar
+          retention-days: 3
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # Workload Identity 連携で GCP にログインする
+    defaults:
+      run:
+        working-directory: mayu-ams-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-jar
+          path: mayu-ams-web/target
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image
+        id: image
+        run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/$AR_REPO/$SERVICE:$GITHUB_SHA"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Cloud Run
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          DB_HOST=$(gcloud compute addresses describe "$DB_IP_NAME" --project="$PROJECT_ID" --region="$REGION" --format='value(address)')
+          # ID サービスのシークレット（t_tenant_idps.client_secret_name）。増やしたら infra/cloud-run/config.sh の IDP_SECRETS にも足す
+          SECRETS="DB_PASSWORD=$DB_SECRET:latest,AMS_GOOGLE_CLIENT_SECRET=ams-google-client-secret:latest"
+          # Cloud Run の制限時間（timeout。既定 300 秒）を変えるときは、同じ値を環境変数でも渡す（DeployTimeLimitTest が確かめる）。
+          # --max-instances × DB の接続の数（application.yaml の maximum-pool-size。10）は、VM の max_connections（50）より小さくする
+          gcloud run deploy "$SERVICE" \
+            --project="$PROJECT_ID" \
+            --region="$REGION" \
+            --image="$IMAGE" \
+            --allow-unauthenticated \
+            --service-account="$RUNTIME_SA" \
+            --network="$NETWORK" \
+            --subnet="$SUBNET" \
+            --vpc-egress=private-ranges-only \
+            --set-env-vars="DB_HOST=$DB_HOST,DB_NAME=$DB_NAME,DB_USER=$DB_USER" \
+            --set-secrets="$SECRETS" \
+            --memory=1Gi \
+            --cpu=1 \
+            --min-instances=0 \
+            --max-instances=3

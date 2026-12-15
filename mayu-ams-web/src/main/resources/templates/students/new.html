@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('学生の登録')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{${listUrl}}">← 学生一覧</a></p>
+  <h1>学生の登録</h1>
+  <ol th:replace="~{fragments/layout :: steps('基本情報', '属性情報', 1)}"></ol>
+  <p class="error" th:if="${error}" th:text="${error}">エラー</p>
+
+  <form method="post" class="form" th:action="@{/students/new}">
+    <label><span th:text="|学籍番号（${codeRule.description()}。あとから変えられません）|">学籍番号（半角英数字と - _ の 9 文字。あとから変えられません）</span>
+      <!--/* pattern は付けない（全角で入れても、サーバーで半角にしてから確かめるため。FormText.code） */-->
+      <input name="studentCode" th:value="${student.studentCode()}" required th:maxlength="${codeRule.maxLength()}">
+    </label>
+    <label>姓 <input name="familyName" th:value="${student.familyName()}" required th:maxlength="${nameMax}"></label>
+    <label>名（ミドルネームのある人は「ミドルネーム + 名」） <input name="givenName" th:value="${student.givenName()}" required th:maxlength="${nameMax}"></label>
+    <label>姓のフリガナ（任意） <input name="familyNameKana" th:value="${student.familyNameKana()}" th:maxlength="${kanaMax}"></label>
+    <label>名のフリガナ（任意） <input name="givenNameKana" th:value="${student.givenNameKana()}" th:maxlength="${kanaMax}"></label>
+    <label><span th:text="|備考（任意。${noteMax} 文字まで。改行を使えます）|">備考（任意）</span>
+      <textarea name="note" rows="4" th:maxlength="${noteMax}" th:text="${student.note()}"></textarea>
+    </label>
+    <!--/* 2 ページ目から戻ってきたときに、入力していた年度と属性 */-->
+    <input type="hidden" th:if="${!fiscalYear.isEmpty()}" name="fiscalYear" th:value="${fiscalYear}">
+    <th:block th:each="d : ${catalog.definitions()}">
+      <input type="hidden" th:name="${d.column()}" th:value="${values.get(d.attrNo())}"
+             th:if="${values.get(d.attrNo()) != null}">
+    </th:block>
+    <p class="note">次のページで年度と属性を入力します。登録は、次のページの「登録」を押したときに行います。</p>
+    <p><button type="submit">次へ →</button></p>
+  </form>
+</main>
+</body>
+</html>

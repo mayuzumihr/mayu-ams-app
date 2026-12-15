@@ -11,6 +11,7 @@
 --   * SPRING_SESSION 系: MariaDB 専用の照合順序 utf8mb4_uca1400_ai_ci → utf8mb4_0900_ai_ci
 --     （列定義は Spring Session JDBC の schema-mysql.sql と同じ）
 --   * chk_tenant_idps_claim の比較に括弧を付けて意味を明確にした（結果は同じ）
+--   * t_tenant_idp_types の決まった値（6 行）を INSERT で入れる（ダンプは表の定義だけだったので抜けていた。2026-12-15）
 -- 業務テーブルの照合順序は元と同じ utf8mb4_unicode_ci のまま（比較・一意性の挙動を変えないため）。
 -- =====================================================================
 
@@ -41,6 +42,16 @@ CREATE TABLE `t_tenant_idp_types` (
   PRIMARY KEY (`idp_type`),
   CONSTRAINT `chk_tenant_idp_types_protocol` CHECK (`protocol` IN ('OIDC','SAML'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ID サービスの種類';
+
+-- ID サービスの種類はどのテナントにも共通の決まった値（アプリの IdpConfig が種類ごとに処理を分ける）なので、表と一緒に入れる。
+-- 元の neec-eiso-ams の db/create_tables.sql と同じ値
+INSERT INTO `t_tenant_idp_types` (`idp_type`, `idp_type_name`, `protocol`, `icon_name`) VALUES
+  ('GOOGLE',      'Google',                   'OIDC', 'google.svg'),
+  ('MICROSOFT',   'Microsoft（Entra ID）',    'OIDC', 'microsoft.svg'),
+  ('YAHOO_JAPAN', 'Yahoo! JAPAN ID',          'OIDC', 'yahoo-japan.svg'),
+  ('APPLE',       'Apple',                    'OIDC', 'apple.svg'),
+  ('OIDC',        'その他の OpenID Connect', 'OIDC', NULL),
+  ('SAML',        'SAML（学認など）',         'SAML', NULL);
 
 CREATE TABLE `t_tenant_idps` (
   `tenant_code` varchar(30) NOT NULL COMMENT 'テナントコード',

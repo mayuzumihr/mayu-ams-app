@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>エラー</title>
+</head>
+<body>
+  <h1>ページを表示できません</h1>
+  <p th:text="'エラー ' + ${status}">エラー 500</p>
+  <p><a href="/">トップへ戻る</a></p>
+</body>
+</html>

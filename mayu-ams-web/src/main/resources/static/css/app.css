@@ -1,0 +1,382 @@
+/* このアプリの色（線・薄い文字・主な色〈青〉・薄い背景）。Pico の主な色も、下で --accent に合わせる */
+:root { --line: #d0d4da; --muted: #5f6670; --accent: #1f5fbf; --bg-alt: #f5f7fa; }
+/* ==== Pico CSS（pico-2.1.1.min.css）の上書き ====
+   部品の形（ボタン・入力欄・表・チェックボックス）は Pico に任せ、ここでは業務の画面に合うように、文字と余白を小さく・色を落ち着かせる。
+   Pico は画面の幅で文字を大きくするが（最大 131%）、このアプリは一覧と表が多いので、どの幅でも 15px にする。
+   画面は明るい配色に固定する（html の data-theme="light"。OS が暗い配色でも変えない） */
+:root {
+  --pico-font-size: 93.75%;
+  --pico-font-family-sans-serif: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --pico-spacing: .75rem;
+  --pico-typography-spacing-vertical: .75rem;
+  --pico-block-spacing-vertical: .75rem;
+  --pico-form-element-spacing-vertical: .3rem;
+  --pico-form-element-spacing-horizontal: .65rem;
+  --pico-border-radius: .375rem;
+}
+[data-theme=light], :root:not([data-theme=dark]) {
+  --pico-color: #1d2228;
+  --pico-muted-color: var(--muted);
+  --pico-primary: var(--accent);
+  --pico-primary-background: var(--accent);
+  --pico-primary-border: var(--accent);
+  --pico-primary-underline: rgba(31, 95, 191, .45);
+  --pico-primary-hover: #174a96;
+  --pico-primary-hover-background: #174a96;
+  --pico-primary-hover-border: #174a96;
+  --pico-primary-hover-underline: #174a96;
+  --pico-primary-focus: rgba(31, 95, 191, .3);
+  --pico-primary-inverse: #fff;
+  --pico-table-border-color: var(--line);
+  --pico-form-element-border-color: #b6bcc5;
+}
+/* 入力欄・ボタンは、中身の幅で並べる（Pico は幅いっぱい・下に余白。縦に並べるフォーム .form などは下で幅いっぱいにする） */
+input:not([type=checkbox], [type=radio]), select, textarea, button, [type=submit], [type=button], [role=button], label, fieldset { margin-bottom: 0; }
+input:not([type=checkbox], [type=radio]), select, textarea, button[type=submit] { width: auto; }
+button { white-space: nowrap; }
+/* 表の中の入力欄は、広がりすぎないようにする（設定の画面） */
+td select { max-width: 15em; }
+td input:not([type=checkbox], [type=radio]) { max-width: 13em; }
+td :is(button, [type=submit]) { padding: 2px 10px; font-size: .85rem; }
+/* 見出しの長い表（役割の設定）：見出しを折り返す */
+table.wrap-head th { white-space: normal; min-width: 4.5em; vertical-align: bottom; }
+/* ただし、削除の欄（「すべて選ぶ」と「削除」）は、ほかの一覧と同じく折り返さずに横に並べる */
+table.wrap-head th.bulk-delete { white-space: nowrap; }
+/* 役割の設定の「講義担当者を操作できる」「講義を担当することができる」：2 行に収まる幅にする */
+table.wrap-head th.flag { min-width: 8.5em; }
+/* 出席区分の設定の 6 つのフラグ（「出席すべき時限に数える」など）：見出しを折り返す幅にし、チェックボックスは真ん中に */
+table.wrap-head th.status-flag { min-width: 6em; }
+table.wrap-head td.status-flag { text-align: center; }
+/* 役割の設定の、権限レベルでできることの表：印は真ん中にそろえ、行の見出し（できること）は左のまま */
+table.permission-levels td { text-align: center; }
+table.permission-levels tbody th { font-weight: normal; white-space: normal; min-width: 14em; }
+ul.level-notes { font-size: .9rem; margin-bottom: 1.2rem; }
+input[type=number] { width: 7em; }
+textarea { min-width: 20em; }
+/* Pico の .grid（列に並べる部品）と名前が重なるので、出席の一覧の表（table.grid）は表のままにする */
+table.grid { display: table; }
+/* nav は左から並べる（Pico は両端に広げる） */
+nav { justify-content: flex-start; }
+h1 { --pico-font-size: 1.5rem; --pico-typography-spacing-top: 1rem; }
+h2 { --pico-font-size: 1.15rem; --pico-typography-spacing-top: 2rem; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+h3 { --pico-font-size: 1rem; --pico-typography-spacing-top: 1.25rem; }
+/* 削除のボタン（赤）。ふだんは枠だけ（outline）。枠の太さはほかのボタンと同じ 1px（Pico の outline は 2px）。
+   重ねると、ほかのボタン（薄い青）と同じように、薄い赤を付ける。
+   Pico の枠だけのボタンの「重ねたとき」（:is(button, [type=submit], …).outline:is([aria-current]…, :hover, …)。青になる）より強くするため、同じ形の指定にする */
+button.danger { --pico-background-color: #c62828; --pico-border-color: #c62828; --pico-color: #fff; }
+button.danger.outline { --pico-background-color: transparent; --pico-border-color: #c62828; --pico-color: #c62828; border-width: 1px; }
+:is(button, [type=submit]).danger:is([aria-current]:not([aria-current=false]), :hover, :active, :focus) {
+  --pico-background-color: #a31f1f; --pico-border-color: #a31f1f; --pico-color: #fff; }
+:is(button, [type=submit]).danger.outline:is([aria-current]:not([aria-current=false]), :hover, :active, :focus) {
+  --pico-background-color: #fdecec; --pico-border-color: #c62828; --pico-color: #c62828; }
+button.danger:focus, button.danger.outline:focus { --pico-box-shadow: 0 0 0 var(--pico-outline-width) rgba(198, 40, 40, .3); }
+/* 時限ごとの出席の「全員を〇〇にする」：画面の選択を変えるだけなので、枠だけのボタンにする */
+button.set-all { --pico-background-color: #fff; --pico-border-color: var(--accent); --pico-color: var(--accent); padding: 2px 10px; }
+button.set-all:is(:hover, :active, :focus) { --pico-background-color: #eef4fc; --pico-border-color: #174a96; --pico-color: #174a96; }
+/* ==== ここから、このアプリの部品 ==== */
+/* ヘッダー（メニュー）は、画面をスクロールしても上に残す。出席の一覧の止めた見出し（z-index 3 まで）より手前に出す。
+   濃い青の帯に白い文字。今いる画面のメニューには印を付ける（header.js が aria-current を付ける） */
+.header { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; padding: 8px 20px;
+  position: sticky; top: 0; z-index: 20; color: #fff;
+  background: linear-gradient(90deg, #14306b 0%, #1f5fbf 100%); box-shadow: 0 2px 8px rgba(13, 31, 71, .25); }
+/* ページの中の場所（#periods など）へ移ったとき、ヘッダーの下に隠れないようにする */
+html { scroll-padding-top: 64px; }
+.header .brand { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 1.15rem; letter-spacing: .04em;
+  text-decoration: none; color: #fff; }
+.header .brand-mark { width: 26px; height: 26px; }
+.header .nav { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; }
+.header .nav a { padding: 5px 12px; border-radius: 999px; text-decoration: none; color: rgba(255, 255, 255, .88); }
+.header .nav a:hover, .header .nav a:focus-visible { background: rgba(255, 255, 255, .16); color: #fff; }
+.header .nav a[aria-current] { background: #fff; color: #14306b; font-weight: 600; }
+.header .menu { position: relative; }
+/* サブメニュー（リスト）。メニューとのあいだにすき間を空けない（空けると、マウスを動かす途中で閉じる） */
+.header .submenu { display: none; position: absolute; top: 100%; left: 0; z-index: 10; min-width: 13em;
+  padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(13, 31, 71, .18); }
+.header .menu:hover .submenu, .header .menu:focus-within .submenu { display: flex; flex-direction: column; }
+.header .submenu a { padding: 6px 12px; border-radius: 6px; white-space: nowrap; color: #1d2228; }
+.header .submenu a:hover, .header .submenu a:focus-visible { background: #eef4fc; color: var(--accent); }
+/* リストのメニュー（/lists）。学生別・講義別の見出し（h2）の下に、丸い点の箇条書き（Pico は ul li に四角の点を付けるので、li にも指定する） */
+.list-menu { display: flex; flex-direction: column; gap: 6px; margin: 0 0 24px; padding-left: 1.5em; }
+.list-menu li { list-style: disc; margin: 0; }
+td.num, th.num { text-align: right; }
+.count a { margin-left: 16px; }
+.header .account { margin-left: auto; display: flex; gap: 12px; align-items: center; font-size: .9rem; color: rgba(255, 255, 255, .92); }
+.header .account form { margin: 0; }
+/* ログアウト：帯の上の、枠だけの小さいボタン */
+button.link, button.link:is(:hover, :active, :focus) { --pico-background-color: transparent; --pico-border-color: rgba(255, 255, 255, .55);
+  --pico-color: #fff; --pico-box-shadow: none; padding: 2px 12px; border-radius: 999px; font-size: .85rem; }
+button.link:is(:hover, :focus) { --pico-background-color: rgba(255, 255, 255, .16); --pico-border-color: #fff; }
+/* 中身の幅は最大 1440px（広い PC の画面では真ん中に寄せる。タブレットの幅では効かない）。出席の一覧も同じ幅 */
+main { padding: 16px; max-width: 1440px; margin: 0 auto; }
+.note { color: var(--muted); font-size: .9rem; }
+/* 画面の上部の説明文（h1 と、メッセージ・注意の下）。どの画面も同じ形：話題ごとに p を分け（p のあいだは詰める）、並べて説明するものは ul。
+   文の途中で HTML を改行しない（改行は空白になり、日本語の文のあいだに余計な空白が出るため） */
+.intro { margin: 8px 0 16px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+.intro p, .intro ul { margin: 0; }
+.intro p + p, .intro p + ul, .intro ul + p { margin-top: 4px; }
+.intro ul { padding-left: 1.5em; }
+.props { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.props dt { color: var(--muted); }
+.props dd { margin: 0; }
+/* 備考（改行を使える）。入力した改行のまま出し、長い英数字は枠の中で折り返す */
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 登録の 2 ページ目の年度の欄（ほかの行の見出しと同じ色・大きさにし、欄の上下の中央にそろえる） */
+.props dt label { color: inherit; font-size: inherit; margin: 0; }
+.props dt:has(label) { align-self: center; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; margin-bottom: 12px; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--bg-alt); white-space: nowrap; font-weight: 600; }
+thead th { border-bottom: 2px solid var(--line); }
+tbody tr:hover td { background: #f6f9fd; }
+td form { margin: 0; }
+/* 各行に入力欄がある表（設定の画面〈出席区分・属性・属性の木・役割〉の「変更」する表、時限ごとの出席の表）は、入力欄・ボタンと文字を行の中で上下の中央にそろえる */
+table.edit-rows td { vertical-align: middle; }
+/* 時限ごとの出席の表：出席区分のプルダウンを一回り小さくし、行の上下の余白も詰める（2026-11-20） */
+table.attendance-rows td { padding-top: 3px; padding-bottom: 3px; }
+table.attendance-rows select.status { --pico-form-element-spacing-vertical: .15rem; --pico-form-element-spacing-horizontal: .5rem;
+  font-size: .85rem; background-position: center right .5rem; background-size: .85rem auto; }
+/* 時限ごとの出席の表で変えた欄は、出席の一覧のマスと同じく、プルダウンの枠（1px）を赤にし、右上に赤い三角を付ける（2026-11-26。利用者の指示）。
+   三角は select に付けられないので、包む span.status-cell の ::after に付ける */
+table.attendance-rows .status-cell { position: relative; display: inline-block; vertical-align: middle; }
+table.attendance-rows td.changed select.status, table.attendance-rows td.changed select.status:focus { border-color: #d32f2f; }
+/* 変えた欄を選んでいるあいだの印（Pico の青い縁）は、薄い赤にする（赤い枠と青が重ならないように。印は消さない。2026-11-26。利用者の指示） */
+table.attendance-rows td.changed select.status:focus { --pico-form-element-focus-color: rgba(211, 47, 47, .35); box-shadow: 0 0 0 3px rgba(211, 47, 47, .35); }
+table.attendance-rows td.changed .status-cell::after { content: ""; position: absolute; top: 2px; right: 2px; pointer-events: none;
+  border-style: solid; border-width: 0 7px 7px 0; border-color: transparent #d32f2f transparent transparent; }
+/* 列の多い表（出席率リスト、役割・出席区分・属性の設定）は、枠（div.table-scroll）の中で横にスクロールする（狭い画面で、ページ全体が横に動かないように）。
+   マスの文字は折り返さない */
+.table-scroll { overflow-x: auto; margin-bottom: 12px; }
+.table-scroll table { margin-bottom: 0; }
+.table-scroll td { white-space: nowrap; }
+/* 出席率リストの表の上の横のスクロールバー（top-scrollbar.js が中の div を表と同じ幅にし、下の .table-scroll とスクロールの位置を連動させる。2026-11-26。利用者の指示） */
+.scroll-top { overflow-x: auto; overflow-y: hidden; margin-bottom: 2px; }
+.scroll-top[hidden] { display: none; }
+.scroll-top > div { height: 1px; }
+/* 出席率リストの表（table.rate-table）：最初の 2 列（学籍番号・氏名か、講義コード・講義名）は、出席の一覧（table.grid の .fix）と同じく、横にスクロールしても左に残す。
+   残す列は幅を決め（2 列目の左の位置を決めるため）、長い名前は「…」で切る。sticky の罫線がずれないよう、罫線は separate にする */
+table.rate-table { border-collapse: separate; border-spacing: 0; }
+table.rate-table .fix { position: sticky; z-index: 1; overflow: hidden; text-overflow: ellipsis; background: #fff; }
+table.rate-table th.fix { background: var(--bg-alt); z-index: 2; }
+table.rate-table tbody tr:hover td.fix { background: #f6f9fd; }
+table.rate-table .fix-1 { left: 0; width: 8.5em; min-width: 8.5em; max-width: 8.5em; }
+table.rate-table .fix-2 { left: 8.5em; width: 13em; min-width: 13em; max-width: 13em; border-right: 1px solid var(--line); }
+/* 条件の欄（一覧の絞り込み・リストの作成）。薄い色の枠で囲む。label.check は「属性を記憶する」などのチェックボックス */
+.filter { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; margin-bottom: 12px;
+  padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-alt); }
+.filter label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--muted); }
+.filter .break { flex-basis: 100%; height: 0; }
+.filter label.check { flex-direction: row; align-items: center; gap: 0; color: inherit; font-size: .9rem; }
+.count { color: var(--muted); font-size: .9rem; }
+.pager { display: flex; gap: 8px; margin-top: 12px; }
+/* ページ送り・月と時限の切り替えのリンクは、ボタンの形。枠・マウスを重ねたときの色は一覧の上のボタン（.links a）と同じで、
+   文字（.9rem）と上下の余白（4px）は小さめ（.links a は本物のボタンと同じ大きさ） */
+.pager a { padding: 4px 14px; border: 1px solid var(--accent); border-radius: 6px; text-decoration: none; font-size: .9rem; }
+.pager a:hover, .pager a:focus-visible { background: #eef4fc; }
+/* 移る先がないとき（最初の月の「← 前の月」など）も、同じ形の押せないボタンにする（灰色）。
+   マウスを重ねても何も変えない（Pico は aria-disabled に「押せない」形のカーソルを付けるので、ふつうのカーソルに戻す） */
+.pager .disabled { padding: 4px 14px; border: 1px solid var(--line); border-radius: 6px; font-size: .9rem; color: #9aa3ad;
+  background: var(--bg-alt); cursor: default; }
+/* 一覧の件数の行。左に件数（出席率リストは CSV のリンクも）、右に 1 ページの行数のプルダウン（fragments/layout の pageSize。page-size.js） */
+.list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.list-head .count { margin: 0; }
+.page-size { display: flex; align-items: center; gap: 6px; margin: 0 0 0 auto; font-size: .9rem; color: var(--muted); white-space: nowrap; }
+.page-size select { width: auto; margin: 0; padding: 2px 28px 2px 8px; font-size: .9rem; }
+.list-head + .pager { margin: 0 0 8px; }
+/* 出席率リストの「作成」・ページ送りで結果を待つあいだは、カーソルを待ちの形（ぐるぐる）にする
+   （busy-cursor.js・page-prefetch.js が html に busy を付ける。リンク・ボタンの上でも同じ形にするため、すべての要素に付ける） */
+html.busy, html.busy * { cursor: wait !important; }
+
+/* 出席率リストの CSV を作成しているあいだのダイアログ（lists/rate.html）：押してからの秒数は右端に出す */
+.csv-elapsed { text-align: right; }
+/* 古くなった画面でログアウトを押したときのダイアログ（index.html）：「キャンセル」「ログアウトする」を右に横に並べる（ボタンはそれぞれ別のフォーム） */
+.logout-dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
+.logout-dialog footer form { margin: 0; }
+.add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+/* ログイン画面（カードの形）と、ID サービスのボタン */
+.login { max-width: 420px; margin: 48px auto; padding: 24px; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .06); }
+.login .tenant-logo img { display: block; height: 54px; width: auto; }
+.idp-buttons { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.idp-button { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px;
+  text-align: center; font-weight: bold; color: #1d2228; text-decoration: none; background: #fff; }
+.idp-button:hover { background: var(--bg-alt); }
+.idp-button { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.idp-icon { flex: none; width: 20px; height: 20px; }
+/* メッセージ（青）・注意（.warning。橙）・エラー（.error。赤）。左に太い線 */
+.message { padding: 8px 12px; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 6px; background: #eef4fc; }
+.add-students { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px; }
+.add-students label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--muted); flex: 1; }
+.add-students textarea { width: 100%; }
+.rejected { color: #c62828; }
+/* 出席率リストの未入力の数・%（0 以外のときだけ付ける。lists/rate.html） */
+td.unrecorded { color: #c62828; font-weight: bold; }
+.warning { padding: 8px 12px; border: 1px solid #b26a00; border-left-width: 4px; border-radius: 6px; background: #fff4e0; }
+.error { padding: 8px 12px; border: 1px solid #c62828; border-left-width: 4px; border-radius: 6px; background: #fdecea; }
+.steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; font-size: .9rem; }
+.steps li { padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); list-style: none; margin: 0; }
+.steps li.current { border-color: var(--accent); color: inherit; font-weight: bold; background: #eef4fc; }
+.form { display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
+.form label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--muted); }
+.form input:not([type=checkbox], [type=radio]), .form select, .form textarea { width: 100%; }
+.form label.check, .form label:has([type=checkbox]) { flex-direction: row; align-items: center; gap: 0; color: inherit; }
+.attribute-form fieldset { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end;
+  border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px 12px; }
+/* 登録の 2 ページ目の属性は枠線を出さない */
+.attribute-form fieldset.borderless { border: none; padding: 0; }
+.attribute-form label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inline { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 0; }
+.indent { color: var(--muted); }
+/* 幅の上限を外す画面（CSV ファイルのアップロードの内容の確認。CSV の列をそのまま出すため） */
+main.wide { max-width: none; }
+/* 出席の一覧の月の見出し（表は 1 か月ごと） */
+/* 保存のボタンの段の上と下の隙間は、どれも 18px（ボタンの上と下をそろえる）：
+   段の上は、説明文のあと（いちばん上の段。説明文の下の余白 16px より広げる）と月の表のあと、段の下は月の見出しの上の余白 */
+h2.grid-month { margin: 18px 0 6px; }
+#attendance-grid .intro + .actions, .grid-scroll + .actions { margin-top: 18px; }
+/* 出席の一覧の保存のボタンの右の「11 月へ移動」など（同じページの、その月の見出しの上の保存のボタンの段へ移る）。ページ送りのリンク（.pager a）と同じ形と動き */
+.month-jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.month-jump a { padding: 4px 14px; border: 1px solid var(--accent); border-radius: 6px; text-decoration: none; font-size: .9rem; }
+.month-jump a:hover, .month-jump a:focus-visible { background: #eef4fc; }
+/* 講義の詳細の実施日・時限の月の切り替え */
+.month-pager { align-items: baseline; margin: 12px 0 8px; }
+/* 時限ごとの出席の「← 前の時限」「次の時限 →」 */
+.period-pager { margin: 0 0 12px; }
+/* 出席の一覧（学生が縦、実施日・時限が横）。表は 1 か月ごとで、それぞれの枠（.grid-scroll）の中でスクロールする。
+   学籍番号・氏名と見出しは、スクロールしても残す。
+   見出しは 4 段で、段の高さ（--grid-row）を決めておき、2〜4 段目をその分だけ下に止める */
+.grid-scroll { --grid-row: 22px; overflow: auto; max-height: 75vh; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 10px; }
+table.grid { width: auto; font-size: .8rem; line-height: 1.2; border-collapse: separate; border-spacing: 0; margin-bottom: 0; }
+table.grid th, table.grid td { padding: 1px 4px; white-space: nowrap; vertical-align: middle; background: #fff;
+  border-bottom: 1px solid var(--line); }
+table.grid thead th { position: sticky; z-index: 2; height: var(--grid-row); padding: 0 3px;
+  background: var(--bg-alt); text-align: center; font-weight: normal; }
+table.grid thead .head-date th { top: 0; font-weight: bold; }
+table.grid thead .head-period th { top: var(--grid-row); }
+table.grid thead .head-set th { top: calc(var(--grid-row) * 2); }
+table.grid thead .head-copy th { top: calc(var(--grid-row) * 3); }
+/* 見出しの 4 段目の「<->」「-->」（その時限の出席を、同じ日のほかの時限に写す） */
+table.grid button.quick-copy-button { font-size: .75rem; height: 20px; line-height: 1; padding: 0 3px; margin: 0; font-family: monospace;
+  border-radius: 3px; }
+/* 色は枠だけの灰色（テンプレートのクラスは quick-copy-button だけにしておく） */
+table.grid button.quick-copy-button { --pico-background-color: #fff; --pico-border-color: #9aa3ad; --pico-color: #3c444d; }
+table.grid button.quick-copy-button:is(:hover, :active, :focus) { --pico-background-color: #eef4fc; --pico-border-color: var(--accent); --pico-color: var(--accent); }
+table.grid thead th[rowspan] { top: 0; font-weight: bold; }
+table.grid .fix { position: sticky; z-index: 1; overflow: hidden; text-overflow: ellipsis; }
+table.grid thead .fix { z-index: 3; }
+table.grid .fix-1 { left: 0; width: 6.5em; min-width: 6.5em; max-width: 6.5em; }
+table.grid .fix-2 { left: 6.5em; width: 9em; min-width: 9em; max-width: 9em; border-right: 1px solid var(--line); }
+table.grid .rate { color: var(--muted); text-align: right; }
+table.grid thead .rate { text-align: center; }
+table.grid .date-start { border-left: 2px solid #9aa3ad; }
+table.grid td.cell { padding: 1px 2px; }
+/* マスのプルダウンは、ブラウザーの小さい形のまま（Pico の大きさ・矢印の画像を使わない） */
+table.grid select { font-size: .8rem; height: 20px; padding: 0 1px !important; margin: 0; line-height: 1.2;
+  -webkit-appearance: auto; -moz-appearance: auto; appearance: auto; background-image: none; border-radius: 3px; }
+/* マス（区分の名前を出すボタン。押すと #status-menu を出す。2026-11-26 にプルダウンから変えた）。前のプルダウンと同じ大きさ・形にする。
+   幅は列の幅いっぱい（列の幅は、見出しの「一括」のプルダウン〈すべての区分を持つ〉で決まるので、どの列もそろう）。区分の色は status-colors.js */
+table.grid button.cell-status { position: relative; display: block; width: 100%; min-width: 3.5em; height: 20px; margin: 0; padding: 0 14px 0 4px;
+  font-size: .8rem; line-height: 18px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border: 1px solid #9aa3ad; border-radius: 3px; background: #fff; color: #1b1b1b; box-shadow: none; transition: none; cursor: pointer; }
+table.grid button.cell-status::after { content: "▾"; position: absolute; right: 3px; top: 0; opacity: .55; }
+table.grid button.cell-status:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* 読み込む前・読み込んでいる月の表の枠 */
+.grid-scroll .grid-loading { margin: 0; padding: 12px; color: var(--muted); font-size: .9rem; }
+.grid-scroll .grid-loading button { margin-left: 8px; padding: 2px 10px; font-size: .85rem; }
+/* マスを押したときに出す、出席区分を選ぶメニュー（attendance-grid.js がマスの近くに出す） */
+.status-menu { position: absolute; z-index: 40; display: flex; flex-direction: column; gap: 2px; padding: 4px;
+  background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+.status-menu[hidden] { display: none; }
+.status-menu button { min-width: 6em; margin: 0; padding: 3px 12px; font-size: .85rem; text-align: left;
+  border: 1px solid rgba(0, 0, 0, .15); border-radius: 4px; background: #fff; color: #1b1b1b; box-shadow: none; transition: none; }
+.status-menu button[aria-checked="true"] { font-weight: bold; box-shadow: inset 0 0 0 2px var(--accent); }
+.status-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+table.grid tbody tr:nth-child(even) td { background: #f7f8fa; }
+table.grid tbody tr:hover td { background: #eef4fc; }
+table.grid tbody tr td.changed { background: #fff1c2; }
+/* 学生の出席の一覧（講義が縦。2026-12-08）：その講義に時限がないマスは灰色の空欄。講義コードは学籍番号より長いので、1 列目を少し広げる */
+table.grid tbody td.cell.none { background: #e4e7eb; }
+table.student-grid .fix-1 { width: 7.5em; min-width: 7.5em; max-width: 7.5em; }
+table.student-grid .fix-2 { left: 7.5em; width: 11em; min-width: 11em; max-width: 11em; }
+table.student-grid thead .head-set th { text-align: left; }
+/* 出席の一覧で変えたマスは、ボタンの枠（1px）を赤にし、右上に赤い三角を付ける（薄い黄色はマスの縁にしか出ず、遅刻の黄色と見分けにくいため。2026-11-26。利用者の指示。
+   00157 の 2px の枠は太すぎたのでやめた）。三角は ::before（::after は ▾）で、文字・▾ には重ならない */
+table.grid td.changed button.cell-status { border-color: #d32f2f; }
+/* 変えたマスを選んでいるあいだの印（青い縁）は、薄い赤にする（赤い枠と青が重ならないように。印は消さない。2026-11-26。利用者の指示） */
+table.grid td.changed button.cell-status:focus-visible { outline: 2px solid rgba(211, 47, 47, .45); outline-offset: 0; }
+table.grid td.changed button.cell-status::before { content: ""; position: absolute; top: 0; right: 0;
+  border-style: solid; border-width: 0 7px 7px 0; border-color: transparent #d32f2f transparent transparent; }
+/* 出席の入力で、変えてまだ保存していない欄（attendance-changes.js。出席の一覧は上の行） */
+td.changed, tbody tr:hover td.changed { background: #fff1c2; }
+/* 一覧の上のリンク（〇〇を登録する・CSV ファイルのアップロード・〇〇データのダウンロード・テンプレートファイルのダウンロード）。ボタンの形にし、最初の 1 つ（登録など）は青く塗る */
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 文字の大きさと上下の余白は、本物のボタン（button）と同じにして、高さをそろえる（2026-11-17。前は .9rem・4px で約 3px 低かった） */
+.links a { padding: var(--pico-form-element-spacing-vertical) 14px; border: 1px solid var(--accent); border-radius: 6px; text-decoration: none; font-size: 1rem; }
+.links a:hover, .links a:focus-visible { background: #eef4fc; }
+.links a:first-child { background: var(--accent); color: #fff; }
+.links a:first-child:hover { background: #174a96; border-color: #174a96; }
+/* CSV ファイルのアップロード：エラーの一覧、列の説明、選択肢のコード */
+.error ul.errors { margin: 4px 0; padding-left: 20px; }
+table.columns { width: auto; }
+.choices { margin: 4px 0; }
+.choices table { width: auto; margin: 4px 0 8px 16px; }
+/* 一覧の削除：見出しの「削除」ボタンと、各行のチェックボックス（bulk-delete.js） */
+th.bulk-delete, td.bulk-delete { width: 1%; white-space: nowrap; text-align: center; }
+th.bulk-delete form { margin: 0; }
+/* 「すべて選ぶ」と「削除」は横に並べる（HTML はラベル・フォームの順） */
+th.bulk-delete .select-all, th.bulk-delete form { display: inline-flex; align-items: center; vertical-align: middle; }
+th.bulk-delete .select-all { gap: 0; margin: 0 8px 0 0; font-weight: normal; font-size: .8rem; }
+td.bulk-delete [type=checkbox] { margin-inline-end: 0; }
+th.bulk-delete :is(button, [type=submit]) { padding: 2px 10px; font-size: .85rem; }
+/* 属性の欄の中の注意（属性の木にない組み合わせ）は、1 行を全部使う */
+.attribute-form fieldset > .error { flex-basis: 100%; margin: 0; }
+/* 時限ごとの出席の「同じ日の別の時限にコピーして保存」 */
+.copy-attendance { flex-wrap: wrap; align-items: center; }
+.copy-attendance { margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-alt); }
+/* ==== トップ画面（index.html）：見出しの帯（.home-hero）、メニューの入口のカード（.home-card。幅に合わせて並ぶ）、アカウントの枠 ==== */
+.home-hero { margin: 4px 0 20px; padding: 28px 32px; border-radius: 16px; color: #fff;
+  background: linear-gradient(120deg, #14306b 0%, #1f5fbf 60%, #3f86e0 100%); box-shadow: 0 6px 20px rgba(13, 31, 71, .18); }
+.home-hero h1 { --pico-font-size: 1.9rem; --pico-color: #fff; margin: 0 0 6px; letter-spacing: .06em; }
+.home-hero p { margin: 0; color: rgba(255, 255, 255, .9); }
+.home-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.home-card { display: grid; grid-template-columns: 44px 1fr; gap: 2px 12px; align-items: center; padding: 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; text-decoration: none; color: inherit;
+  transition: box-shadow .15s, transform .15s, border-color .15s; }
+.home-card:hover, .home-card:focus-visible { border-color: var(--accent); box-shadow: 0 6px 18px rgba(31, 95, 191, .16); transform: translateY(-2px); }
+.home-icon { grid-row: span 2; width: 44px; height: 44px; padding: 10px; border-radius: 12px; background: #eef4fc;
+  fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.home-card-title { font-weight: 700; font-size: 1.05rem; color: #14306b; }
+.home-card-text { grid-column: 2; font-size: .82rem; line-height: 1.45; color: var(--muted); }
+.home-account { padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-alt); font-size: .9rem; }
+/* 出席区分の表示色の欄（settings/attendance-statuses.html）：色の欄・「色なし」・見本の札を横に並べる。札の色は status-colors.js が付ける */
+.status-color { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.status-color input[type=color] { width: 2.4rem; height: 1.8rem; padding: 2px; margin: 0; border-radius: 4px; cursor: pointer; }
+.status-color input[type=color]:disabled { opacity: .35; cursor: default; }
+.status-color label.check { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .9rem; color: inherit; }
+.status-color label.check input { margin: 0; }
+.status-chip { display: inline-block; min-width: 4.5em; padding: 1px 8px; border: 1px solid rgba(0, 0, 0, .12); border-radius: 4px;
+  font-size: .85rem; text-align: center; color: #1b1b1b; }
+.status-chip.none { background: #fff; border-style: dashed; color: var(--muted); }
+/* 見るだけの講義の出席の区分名（時限ごとの画面・出席の一覧）。色は status-colors.js が区分ごとに付ける（色のない区分は白） */
+.status-label { display: inline-block; min-width: 4.5em; padding: 1px 8px; border: 1px solid rgba(0, 0, 0, .12); border-radius: 4px;
+  font-size: .85rem; text-align: center; background: #fff; color: #1b1b1b; }
+table.grid .status-label { display: block; min-width: 3.5em; height: 20px; padding: 0 4px; font-size: .8rem; line-height: 18px; white-space: nowrap; border-radius: 3px; }
+.filter .field { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--muted); }
+/* 出席の 2 つの画面の区分の色（status-colors.js が区分ごとの規則を足す）は、すぐにその色にする（Pico の色が少しずつ変わる動きを止める） */
+select.status, select.set-column, select.set-date, button.set-all { transition: none; }
+/* ==== 画面の幅（PC を優先し、タブレットまで。スマートフォンは対象外） ====
+   1024px 以下（タブレットの横向き）：余白を詰め、ヘッダーのメニューが 2 段になっても、ページの中の場所へ移ったときに隠れないようにする */
+@media (max-width: 1024px) {
+  html { scroll-padding-top: 104px; }
+  .header { padding: 6px 12px; gap: 2px 12px; }
+  .home-hero { padding: 20px; }
+  main { padding: 12px; }
+  th, td { padding: 6px 6px; }
+}
+/* 768px 以下（タブレットの縦向き）：見出しを小さくし、縦に並べるフォームは幅いっぱいにする */
+@media (max-width: 768px) {
+  h1 { --pico-font-size: 1.3rem; }
+  .form { max-width: none; }
+  .props { grid-template-columns: 1fr; gap: 0 16px; }
+  .props dd { margin-bottom: 6px; }
+}

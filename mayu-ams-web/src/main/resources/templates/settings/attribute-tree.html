@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('属性の木')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{/settings/attributes}">← 属性</a></p>
+  <h1>属性の木</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <div class="intro">
+    <p>属性の値の組み合わせ（例：八王子 → ＩＴカレッジ → 情報処理科）です。画面のプルダウンの絞り込みと、学生の属性の入力の確認に使います。</p>
+    <p>ノードコードは、経路の選択肢コードを「-」でつないだものになります。下にノードがあるノードは削除できません。</p>
+    <p>「使用数」は、その組み合わせ（このノードまで）を属性に持つ講義・学生の属性の行の数です。使っているノードは削除できません（先に講義・学生の属性を変えてください）。</p>
+  </div>
+
+  <!--/* 講義・学生の属性の組み合わせのうち、木にないもの。ノードを足すか、講義・学生の属性を直す */-->
+  <h2>属性の木にない組み合わせ</h2>
+  <p class="note" th:if="${outside.isEmpty()}">ありません（すべての講義・学生の属性の組み合わせが、木にあります）。</p>
+  <th:block th:unless="${outside.isEmpty()}">
+    <p class="error">次の組み合わせは属性の木にありません。画面の絞り込みや入力の選択肢に出ないため、ノードを足すか、講義・学生の属性を直してください。</p>
+    <table>
+      <thead><tr><th>対象</th><th>組み合わせ</th><th>経路</th><th>行の数</th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${outside}">
+          <td th:text="${p.target().label()}">対象</td>
+          <td th:text="${p.names()}">組み合わせ</td>
+          <td th:text="${p.path()}">経路</td>
+          <td th:text="${p.rows()}">行の数</td>
+        </tr>
+      </tbody>
+    </table>
+  </th:block>
+
+  <h2>ノード</h2>
+
+  <table class="edit-rows">
+    <thead><tr><th>選択肢</th><th>ノードコード</th><th>表示順（兄弟の中）</th><th>使用数</th><th></th>
+        <th class="bulk-delete" th:if="${!nodes.isEmpty()}">
+          <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+          <label class="select-all"><input type="checkbox" data-select-all="delete-nodes"> すべて選ぶ</label>
+          <form id="delete-nodes" method="post" data-bulk-delete data-confirm="選んだ {n} 件のノードを削除しますか？"
+                th:action="@{/settings/attributes/tree/selected/delete}">
+            <button type="submit" class="danger outline">削除</button>
+          </form>
+        </th></tr></thead>
+    <tbody>
+      <tr th:if="${nodes.isEmpty()}"><td colspan="5">まだ登録されていません（属性は独立したプルダウンになります）</td></tr>
+      <tr th:each="n : ${nodes}" th:with="fid=|n-${n.nodeCode()}|">
+        <td><span class="indent" th:text="${#strings.repeat('　　', n.depth()) + (n.depth() > 0 ? '└ ' : '')}"></span><span
+                th:text="${n.valueName()}">選択肢</span></td>
+        <td th:text="${n.nodeCode()}">ノードコード</td>
+        <td><input type="number" name="displayOrder" th:value="${n.displayOrder()}" th:form="${fid}" min="0" max="65535"
+                   required aria-label="表示順"></td>
+        <td th:text="${n.used()}">使用数</td>
+        <td>
+          <form method="post" th:id="${fid}" th:action="@{/settings/attributes/tree/{code}(code=${n.nodeCode()})}">
+            <button type="submit">変更</button>
+          </form>
+        </td>
+        <!--/* 下にノードがあるノードと、講義・学生のデータが使っているノードは削除できないので、チェックボックスを出さない */-->
+        <td class="bulk-delete">
+          <input type="checkbox" name="nodeCodes" form="delete-nodes" th:if="${n.children() == 0 and n.used() == 0}"
+                 th:value="${n.nodeCode()}" th:aria-label="|${n.nodeCode()} を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>ノードを追加</h2>
+  <form method="post" class="filter" th:action="@{/settings/attributes/tree}">
+    <label>親
+      <select name="parentNodeCode">
+        <option value="">（最上位）</option>
+        <option th:each="n : ${nodes}" th:value="${n.nodeCode()}"
+                th:text="${#strings.repeat('　', n.depth())} + ${n.valueName()} + '（' + ${n.nodeCode()} + '）'">親</option>
+      </select>
+    </label>
+    <label>選択肢
+      <select name="valueCode" required>
+        <option value="">選ぶ</option>
+        <option th:each="v : ${values}" th:value="${v.valueCode()}"
+                th:text="|${v.valueSetNo()}：${v.valueName()}（${v.valueCode()}）|">選択肢</option>
+      </select>
+    </label>
+    <label>表示順 <input type="number" name="displayOrder" min="0" max="65535" required value="0"></label>
+    <button type="submit">追加</button>
+  </form>
+</main>
+<script th:src="@{/js/bulk-delete.js}"></script>
+</body>
+</html>

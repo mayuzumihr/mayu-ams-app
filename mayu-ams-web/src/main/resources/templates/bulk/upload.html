@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${screen.title()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <!--/* 出席の一括アップロードの 1 ページ目（BulkAttendanceController。学生の詳細からは StudentAttendanceCsvController。流れは attendance.AttendanceFileUploadFlow。見出し・戻り先・送り先は screen）。
+       「次へ」では確かめるだけで、DB に書くのは 2 ページ目の「登録」だけ */-->
+  <p><a th:href="@{${screen.backUrl()}}" th:text="${screen.backLabel()}">← ファイル操作</a></p>
+  <h1 th:text="${screen.title()}">出席の一括アップロード</h1>
+  <ol th:replace="~{fragments/layout :: steps('ファイルの選択', '内容の確認', 1)}"></ol>
+
+  <!--/* 同じ人のほかの処理が動いているとき（userBusy）は、その処理が終わったら赤字を消す（data-csv-busy の URL に問い合わせる。csv-download.js） */-->
+  <p class="error" th:if="${message}" th:text="${message}"
+     th:data-csv-busy="${userBusy} ? @{/csv/busy}" data-csv-message>メッセージ</p>
+  <!--/* 前のファイルのエラー。ファイルを選び直したら消す（upload-size.js の data-file-error） */-->
+  <div class="error" th:unless="${errors.isEmpty()}" data-file-error>
+    <p>次のエラーがあるため、ファイルを読めませんでした（何も登録していません）。ファイルを直して、もう一度アップロードしてください。</p>
+    <ul class="errors">
+      <li th:each="e : ${errors}" th:text="${e}">エラー</li>
+    </ul>
+    <p th:if="${moreErrors > 0}" th:text="|ほかに ${moreErrors} 件のエラーがあります。|">ほかに 0 件</p>
+  </div>
+
+  <!--/* 大きすぎるファイルは、送る前にブラウザーで止める（upload-size.js）。サーバーのチェック（ams.csv.upload の各対象の max-bytes）は今までどおり */-->
+  <form method="post" enctype="multipart/form-data" class="form" th:action="@{${screen.basePath()}}"
+        th:attr="data-max-bytes=${maxBytes},data-too-large=${tooLarge}">
+    <label>CSV ファイル
+      <input type="file" name="file" accept=".csv,text/csv" required>
+    </label>
+    <p class="error" data-size-error hidden></p>
+    <p class="actions"><button type="submit">次へ →</button></p>
+  </form>
+  <p><a th:href="@{|${screen.basePath()}/template|}">テンプレートファイルのダウンロード</a></p>
+
+  <h2>ファイルの書き方</h2>
+  <ul>
+    <li th:if="${screen.scopeNote()}" th:text="${screen.scopeNote()}">この学生の行だけ</li>
+    <li>列は、講義の詳細から使う出席の CSV と同じです。1 つのファイルに、いくつの講義の行を書いてもかまいません（講義ごとに並べなくてもかまいません）。</li>
+    <li>2 行目から、1 行に 1 件ずつ書きます（1 つのファイルで <span th:text="${maxRows}">5000</span> 行・<span th:text="${maxSize}">1 MB</span> まで）。テンプレートファイルの見本の 3 行は、消してから使ってください。</li>
+    <li>文字コードは UTF-8 か Shift_JIS（Excel の「CSV UTF-8」「CSV（コンマ区切り）」のどちらでもよい）。</li>
+    <li>登録は講義ごとに行います。ある講義の行に 1 つでもエラーがあると、その講義の行は 1 件も登録しません。エラーのない講義は登録します。</li>
+    <li>扱えるのは、出席を変更できる講義だけです。それ以外の講義の行は、エラーになります。</li>
+    <li th:if="${screen.addsPeriods()}">すでに入力されている出席は、ファイルの出席区分で上書きします。講義にない実施日・時限は、登録のときに追加します。</li>
+    <li th:unless="${screen.addsPeriods()}">すでに入力されている出席は、ファイルの出席区分で上書きします。講義にない実施日・時限の行は、エラーになります。</li>
+    <li>結果の画面からダウンロードできる「エラーの行」の CSV は、最後の「エラーの理由」の列を残したまま、直してアップロードできます。</li>
+  </ul>
+
+  <table class="columns">
+    <thead><tr><th>列</th><th>必須</th><th>書き方</th></tr></thead>
+    <tbody>
+      <tr th:each="c : ${columns}">
+        <td th:text="${c.name()}">列</td>
+        <td th:text="${c.required()} ? '必須' : ''">必須</td>
+        <td th:text="${c.note()}">書き方</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!--/* 選択肢のコード（学生の詳細からのときだけ。講義の詳細からのアップロードの画面〈upload/form.html〉と同じ形） */-->
+  <th:block th:if="${choices != null and !choices.isEmpty()}">
+    <h2>選択肢のコード</h2>
+    <details th:each="g : ${choices}" class="choices">
+      <summary th:text="${g.name()}">属性</summary>
+      <table>
+        <thead><tr><th>コード</th><th>名前</th></tr></thead>
+        <tbody>
+          <tr th:if="${g.choices().isEmpty()}"><td colspan="2">選択肢はありません</td></tr>
+          <tr th:each="c : ${g.choices()}">
+            <td th:text="${c.code()}">コード</td>
+            <td th:text="${c.name()}">名前</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+  </th:block>
+</main>
+<script th:src="@{/js/upload-size.js}"></script>
+<script th:src="@{/js/csv-download.js}"></script>
+</body>
+</html>

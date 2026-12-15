@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ユーザー一覧')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <h1>ユーザー一覧</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <!--/* 「ユーザーデータのダウンロード」は、今の一覧の条件（キーワード・役割）に合うすべてのユーザーを、テンプレートファイルと同じ列で */-->
+  <p class="links">
+    <a th:href="@{/users/new}">ユーザーを登録する</a>
+    <a th:href="@{/users/upload}">CSV ファイルのアップロード</a>
+    <a th:href="${dataUrl}">ユーザーデータのダウンロード</a>
+    <a th:href="@{/users/upload/template}">テンプレートファイルのダウンロード</a>
+  </p>
+
+  <form method="get" th:action="@{/users}" class="filter">
+    <label>キーワード
+      <input type="search" name="q" th:value="${q}" placeholder="ユーザー ID・氏名・フリガナ・メールアドレス">
+    </label>
+    <label>役割
+      <select name="role">
+        <option value="">すべて</option>
+        <option th:each="r : ${roles}" th:value="${r.code()}" th:text="${r.label()}"
+                th:selected="${r.is(role)}">役割</option>
+      </select>
+    </label>
+    <!--/* 選んだ行数（初期値でなければ）は、探し直しても変えない */-->
+    <input type="hidden" name="size" th:if="${sizeParam}" th:value="${sizeParam}">
+    <button type="submit">探す</button>
+    <a th:href="${sizeParam} ? @{/users(size=${sizeParam})} : @{/users}">条件をクリア</a>
+  </form>
+
+  <!--/* 件数と、表の右上の 1 ページの行数（page-size.js） */-->
+  <div class="list-head">
+    <p class="count" th:text="|${total} 件（${page} / ${pages} ページ）|">0 件</p>
+    <label th:replace="~{fragments/layout :: pageSize}"></label>
+  </div>
+  <nav th:replace="~{fragments/layout :: pager}"></nav>
+
+  <table>
+    <thead><tr><th>ユーザー ID</th><th>氏名</th><th>フリガナ</th><th>略称</th><th>役割</th><th>メールアドレス</th><th>最終アクセス</th></tr></thead>
+    <tbody>
+      <tr th:if="${users.isEmpty()}"><td colspan="7">該当するユーザーはいません</td></tr>
+      <tr th:each="u : ${users}">
+        <td><a th:href="@{/users/{id}(id=${u.userId()})}" th:text="${u.userId()}">ユーザー ID</a></td>
+        <td th:text="${u.fullName()}">氏名</td>
+        <td th:text="${u.fullNameKana()}">フリガナ</td>
+        <td th:text="${u.shortName()}">略称</td>
+        <td th:text="${u.role().label()}">役割</td>
+        <td th:text="${u.email()}">メールアドレス</td>
+        <td th:text="${u.lastAccessedAt() != null ? #temporals.format(u.lastAccessedAt(), 'yyyy-MM-dd HH:mm') : ''}">最終アクセス</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <nav th:replace="~{fragments/layout :: pager}"></nav>
+</main>
+<script th:src="@{/js/page-size.js}"></script>
+</body>
+</html>

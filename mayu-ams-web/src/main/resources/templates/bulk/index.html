@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ファイル操作')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <h1>ファイル操作</h1>
+  <div class="intro">
+    <p>CSV ファイルで、複数の講義の出席をまとめてアップロード・ダウンロードします。扱えるのは、出席を変更できる講義だけです。</p>
+  </div>
+  <h2>出席データ</h2>
+  <ul class="list-menu">
+    <li><a th:href="@{/bulk/attendances/upload}">一括アップロード</a>：複数の講義の出席を、1 つのファイルで登録する</li>
+    <li><a th:href="@{/bulk/attendances/download/students}">一括ダウンロード【学生ごと】</a>：条件（学生の属性など）に合う学生の出席を、1 つのファイルで受け取る</li>
+    <li><a th:href="@{/bulk/attendances/download}">一括ダウンロード【講義ごと】</a>：条件（講義の属性など）に合う講義の出席を、1 つのファイルで受け取る</li>
+  </ul>
+</main>
+</body>
+</html>

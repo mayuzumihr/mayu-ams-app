@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ログイン')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="login">
+  <!--/* テナントのロゴがあれば、テナント名の代わりにロゴを出す（代わりの文字はテナント名） */-->
+  <h1 th:if="${tenantLogoUrl}" class="tenant-logo"><img th:src="@{${tenantLogoUrl}}" th:alt="${tenantName}"></h1>
+  <h1 th:unless="${tenantLogoUrl}" th:text="${tenantName}">テナント名</h1>
+  <!--/* ログインが切れたあとの画面から送ったフォームを戻したとき（?expired=1。StaleFormAccessDeniedHandler） */-->
+  <p class="error" th:if="${expired}">ログインが切れたため、前の画面の操作は行われませんでした。もう一度ログインしてください。</p>
+  <!--/* ID サービスでのログインを完了できなかったとき（?failed=1。LoginFailureHandler。登録されていないアカウントは、別の「利用できません」の画面） */-->
+  <p class="error" th:if="${failed}">ログインを完了できませんでした。もう一度ログインしてください。</p>
+  <p class="note">アカウントを選んでログインしてください。</p>
+  <div class="idp-buttons">
+    <a th:each="b : ${buttons}" class="idp-button" th:classappend="${'idp-' + #strings.toLowerCase(b.idpType())}"
+       th:href="${b.url()}">
+      <!--/* アイコンは飾り（ボタンの文字で ID サービスがわかる）なので、代わりの文字は空にする */-->
+      <img th:if="${b.iconUrl()}" th:src="@{${b.iconUrl()}}" alt="" width="20" height="20"
+           class="idp-icon">
+      <span th:text="${b.name()}">ID サービス</span>
+    </a>
+  </div>
+  <p th:if="${buttons.isEmpty()}">ログインの方法が設定されていません。システムの管理者に連絡してください。</p>
+</main>
+</body>
+</html>

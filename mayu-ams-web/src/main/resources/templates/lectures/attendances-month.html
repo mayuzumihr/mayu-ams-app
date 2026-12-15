@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* 出席の一覧の、1 か月分の表（AttendanceGridController）。最初の月は出席の一覧の画面に入れ、ほかの月は画面が
+     GET /lectures/{講義コード}/attendances/months/{年-月} で受け取って入れる（attendance-grid.js）。
+     値：lecture・month（MonthGroup）・students・grid・monthRates・statuses・statusNames・editable
+     見るだけの講義（editable が false。LectureGuard）では、「一括」と「<->」「-->」の段を出さず、マスは区分名の札（span.status-label）にする */-->
+<th:block th:fragment="table">
+<table class="grid" data-month-table th:with="dates=${month.dates()},headRows=${editable} ? 4 : 2">
+  <thead>
+    <!--/* 1 段目：日付（同じ日の時限をまとめる）、2 段目：時限、3 段目：その列の全員をまとめて変える、4 段目：その時限の出席を同じ日のほかの時限に写す（画面だけ。attendance-grid.js）。
+         どのボタンも押せる。その日の最初の時限の「すべての時限へ」は「これ以降の時限へ」と同じ結果になり、最後の時限の「これ以降の時限へ」（時限が 1 つの日はどちらも）は写す先がないので何も変えない */-->
+    <tr class="head-date">
+      <th class="fix fix-1" th:rowspan="${headRows}">学籍番号</th>
+      <th class="fix fix-2" th:rowspan="${headRows}">氏名</th>
+      <!--/* 出席率は 2 列：その月の時限だけ（AttendanceGridController.monthRates）と、講義のすべての時限（講義の詳細と同じ値）。どちらも保存してある出席で数える */-->
+      <th class="rate" th:rowspan="${headRows}" th:title="|${month.label()} の時限だけで数えた出席率（保存してある出席）|">出席率<br><span th:text="|（${month.shortLabel()}）|">（10 月）</span></th>
+      <th class="rate" th:rowspan="${headRows}" title="講義のすべての時限で数えた出席率（保存してある出席）">出席率<br>（全体）</th>
+      <th th:each="d : ${dates}" class="date-start" th:colspan="${d.periods().size()}"
+          th:text="${d.shortDate()}">10/5（月）</th>
+    </tr>
+    <!--/* data-col（実施日_時限）は、マスの並びと同じ順。保存のときに送る欄の名前（a_実施日_時限_学籍番号）を作るのに使う */-->
+    <tr class="head-period">
+      <th:block th:each="d : ${dates}">
+        <th th:each="p, ps : ${d.periods()}" th:classappend="${ps.first} ? 'date-start'" th:data-col="|${p.lectureDate()}_${p.periodNo()}|">
+          <a th:href="@{/lectures/{code}/periods/{date}/{no}(code=${lecture.lectureCode()},date=${p.lectureDate()},no=${p.periodNo()})}"
+             th:title="|${p.lectureDate()} ${p.periodNo()} 限 を時限ごとの画面で開く|"
+             th:text="|${p.periodNo()}限|">1限</a>
+        </th>
+      </th:block>
+    </tr>
+    <tr class="head-set" th:if="${editable}">
+      <th:block th:each="d : ${dates}">
+        <th th:each="p, ps : ${d.periods()}" th:classappend="${ps.first} ? 'date-start'">
+          <select class="set-column" th:data-column="|${p.lectureDate()}_${p.periodNo()}|"
+                  th:aria-label="|${p.lectureDate()} ${p.periodNo()} 限 の全員をまとめて|"
+                  th:title="|${p.lectureDate()} ${p.periodNo()} 限 の全員をまとめて|">
+            <option value="">一括</option>
+            <option th:each="st : ${statuses}" th:value="${st.statusCode()}" th:text="${st.statusName()}">区分</option>
+          </select>
+        </th>
+      </th:block>
+    </tr>
+    <tr class="head-copy" th:if="${editable}">
+      <th:block th:each="d : ${dates}">
+        <th th:each="p, ps : ${d.periods()}" th:classappend="${ps.first} ? 'date-start'"
+            th:with="label=|${d.shortDate()} ${p.periodNo()} 限|">
+          <button type="button" class="quick-copy-button"
+                  data-scope="all" th:data-date="${p.lectureDate()}" th:data-no="${p.periodNo()}"
+                  th:title="|${label} の出席を、同じ日のほかのすべての時限に写す（保存するまで反映されません）|"
+                  th:aria-label="|${label} の出席を、同じ日のほかのすべての時限に写す|">&lt;-&gt;</button>
+          <button type="button" class="quick-copy-button"
+                  data-scope="after" th:data-date="${p.lectureDate()}" th:data-no="${p.periodNo()}"
+                  th:title="|${label} の出席を、同じ日のこれ以降の時限に写す（保存するまで反映されません）|"
+                  th:aria-label="|${label} の出席を、同じ日のこれ以降の時限に写す|">--&gt;</button>
+        </th>
+      </th:block>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="s : ${students}" th:data-s="${s.studentCode()}">
+      <td class="fix fix-1" th:text="${s.studentCode()}">学籍番号</td>
+      <td class="fix fix-2" th:text="${s.studentName()}" th:title="${s.studentName()}">氏名</td>
+      <td class="rate" th:with="mr=${monthRates.of(month, s.studentCode())}" th:text="${mr.ratePercent()}"
+          th:title="|${month.shortLabel()}：${mr.rateText()}|">出席率（月）</td>
+      <td class="rate" th:text="${s.ratePercent()}" th:title="|全体：${s.rateText()}|">出席率（全体）</td>
+      <!--/* マスは数万になるので、軽い形にし、タグのあいだに空白・改行を入れない（字下げの空白も部品になる）。
+           マスは区分の名前を出すボタンで、押すと区分を選ぶメニュー（#status-menu）を出す（attendance-grid.js）。
+           data-o は保存してある区分、data-v は画面で今選んでいる区分（色の規則が見る。status-colors.js） */-->
+      <th:block th:each="d : ${dates}"><td th:each="p, ps : ${d.periods()}" class="cell" th:classappend="${ps.first} ? 'date-start'" th:with="current=${grid.statusOf(s.studentCode(), p)}"><button type="button" class="cell-status" th:if="${editable}" th:data-o="${current}" th:data-v="${current}" th:text="${statusNames.nameOf(current)}">出席</button><span class="status-label" th:unless="${editable}" th:data-status="${current}" th:text="${statusNames.nameOf(current)}">出席</span></td></th:block>
+    </tr>
+  </tbody>
+</table>
+</th:block>
+</body>
+</html>

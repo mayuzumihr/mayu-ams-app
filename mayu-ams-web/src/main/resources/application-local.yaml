@@ -1,0 +1,26 @@
+management:
+  endpoint:
+    health:
+      show-details: always
+ams:
+  local:
+    # 開発用のログインで、ログインしたことにするテナントとユーザー（LocalLoginFilter）。
+    # 環境変数 AMS_LOCAL_TENANTCODE・AMS_LOCAL_USERID で変えられる
+    tenant-code: NEEC
+    # 匿名化したデータ（ams-migrate/tools/AnonymizeDump.java）では、ユーザー ID は userNNNNN。user00409 はシステム管理者
+    user-id: user00409
+server:
+  # 開発用のログイン（指定したユーザーとしてログインしたことにする）を、この PC（Dev Container）の中からだけ使えるようにする
+  address: 127.0.0.1
+  servlet:
+    session:
+      cookie:
+        # 開発中は http（curl）でも試せるようにする
+        secure: false
+spring:
+  devtools:
+    # DevTools の既定値（エラーの詳細を返す、など）を使わない
+    add-properties: false
+  thymeleaf:
+    # テンプレートを直したら、すぐ反映されるようにする
+    cache: false

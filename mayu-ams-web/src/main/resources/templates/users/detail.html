@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${target.fullName()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{${listUrl}}">← ユーザー一覧</a></p>
+  <h1 th:text="|${target.userId()} ${target.fullName()}|">ユーザー</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+
+  <h2>ユーザーの情報</h2>
+  <form method="post" class="form" th:action="@{/users/{id}(id=${target.userId()})}">
+    <label><span th:text="${self} ? '役割（自分自身の役割は変えられません）' : '役割'">役割</span>
+      <select name="role" required>
+        <option th:each="r : ${roles}" th:value="${r.code()}" th:text="${r.label()}"
+                th:selected="${r.is(target.role())}" th:disabled="${self and !r.is(target.role())}">役割</option>
+      </select>
+    </label>
+    <label>姓 <input name="familyName" th:value="${target.familyName()}" required maxlength="50"></label>
+    <label>名（ミドルネームのある人は「ミドルネーム + 名」） <input name="givenName" th:value="${target.givenName()}" required maxlength="50"></label>
+    <label>姓のフリガナ（任意） <input name="familyNameKana" th:value="${target.familyNameKana()}" maxlength="100"></label>
+    <label>名のフリガナ（任意） <input name="givenNameKana" th:value="${target.givenNameKana()}" maxlength="100"></label>
+    <label>略称（任意） <input name="shortName" th:value="${target.shortName()}" maxlength="50"></label>
+    <label>メールアドレス（任意） <input type="email" name="email" th:value="${target.email()}" maxlength="254"></label>
+    <p><button type="submit">変更</button></p>
+  </form>
+
+  <h2>ログインに使う ID サービスのアカウント</h2>
+  <p class="note">ここに登録したアカウントだけがログインできます。登録を削除すると、そのアカウントではログインできなくなります。</p>
+  <table>
+    <thead><tr><th>ID サービス</th><th>照合の値</th><th>アカウント ID</th><th>結び付けた日時</th><th>最終ログイン</th>
+      <th class="bulk-delete" th:if="${!identities.isEmpty()}">
+        <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+        <label class="select-all"><input type="checkbox" data-select-all="delete-identities"> すべて選ぶ</label>
+        <form id="delete-identities" method="post" data-bulk-delete
+              data-confirm="選んだ {n} 件の登録を削除しますか？（そのアカウントではログインできなくなります）"
+              th:action="@{/users/{id}/identities/selected/delete(id=${target.userId()})}">
+          <button type="submit" class="danger outline">削除</button>
+        </form>
+      </th></tr></thead>
+    <tbody>
+      <tr th:if="${identities.isEmpty()}"><td colspan="5">まだ登録されていません（ログインできません）</td></tr>
+      <tr th:each="i : ${identities}">
+        <td th:text="${i.idpName()}">ID サービス</td>
+        <td th:text="${i.matchValue()}">照合の値</td>
+        <td th:text="${i.idpSubject() != null ? '登録済み' : '初回ログインで登録'}">アカウント ID</td>
+        <td th:text="${i.linkedAt() != null ? #temporals.format(i.linkedAt(), 'yyyy-MM-dd HH:mm') : ''}">結び付けた日時</td>
+        <td th:text="${i.lastLoginAt() != null ? #temporals.format(i.lastLoginAt(), 'yyyy-MM-dd HH:mm') : ''}">最終ログイン</td>
+        <!--/* 自分が今ログインに使っている ID サービスの登録は削除できないので、チェックボックスを出さない */-->
+        <td class="bulk-delete">
+          <input type="checkbox" name="idpCodes" form="delete-identities" th:unless="${self and i.idpCode() == loginIdp}"
+                 th:value="${i.idpCode()}" th:aria-label="|${i.idpName()} の登録を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <form method="post" class="add" th:each="idp : ${idps}"
+        th:action="@{/users/{id}/identities(id=${target.userId()})}">
+    <input type="hidden" name="idpCode" th:value="${idp.idpCode()}">
+    <input name="value" required size="40"
+           th:placeholder="${idp.matchesByClaim() ? idp.matchClaim() + '（例：メールアドレス）' : 'アカウント ID'}"
+           th:aria-label="|${idp.idpName()} の${idp.matchesByClaim() ? idp.matchClaim() : 'アカウント ID'}|">
+    <button type="submit" th:text="|${idp.idpName()} のアカウントを登録|">登録</button>
+  </form>
+
+  <h2>削除</h2>
+  <p class="note" th:if="${self}">自分自身は削除できません。</p>
+  <p class="note" th:if="${lectureCount > 0}"
+     th:text="|講義担当になっている講義が ${lectureCount} 件あるため、削除できません。先に講義担当から削除してください。|">講義担当</p>
+  <form method="post" th:if="${!self and lectureCount == 0}" data-confirm-submit="このユーザーを削除しますか？"
+        th:action="@{/users/{id}/delete(id=${target.userId()})}">
+    <button type="submit" class="danger outline">このユーザーを削除</button>
+  </form>
+</main>
+<script th:src="@{/js/confirm.js}"></script>
+<script th:src="@{/js/bulk-delete.js}"></script>
+</body>
+</html>

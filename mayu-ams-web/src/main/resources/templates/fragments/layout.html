@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' - 出席管理'">出席管理</title>
+  <!--/* Pico CSS（版を固定してアプリの中に置く。CDN は使わない）のあとに、このアプリの上書き（app.css）を読む */-->
+  <link rel="stylesheet" th:href="@{/css/pico-2.1.1.min.css}">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+  <!--/* すべての画面で共通のヘッダー（濃い青の帯）。画面をスクロールしても上に残す（app.css の .header）。
+       幅が狭いと、メニューとアカウントは 2 段になる。ログイン画面ではメニューとアカウントを出さない */-->
+  <header th:fragment="header" class="header">
+    <a class="brand" th:href="@{/}"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#fff"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#1f5fbf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>出席管理</a>
+    <nav class="nav" th:if="${currentUser}">
+      <a th:href="@{/lectures}">講義</a>
+      <a th:href="@{/students}">学生</a>
+      <!--/* リスト：①〜④ の出席率のリスト。マウスを重ねる（キーボードで移る）とサブメニューを出す */-->
+      <span class="menu">
+        <a th:href="@{/lists}">リスト作成</a>
+        <span class="submenu">
+          <a th:href="@{/lists/students-summary}">時限出席リスト 【学生別 / 講義全体】</a>
+          <a th:href="@{/lists/student-lectures}">時限出席リスト 【学生別 / 講義ごと】</a>
+          <a th:href="@{/lists/lectures-summary}">時限出席リスト 【講義別 / 学生全体】</a>
+          <a th:href="@{/lists/lecture-students}">時限出席リスト 【講義別 / 学生ごと】</a>
+        </span>
+      </span>
+      <!--/* ファイル操作：ファイルでまとめて行う操作。担当の講義の出席を変えられる人（権限レベル 1〜5）だけ */-->
+      <span class="menu" th:if="${currentUser.can('OWN_LECTURES_EDIT')}">
+        <a th:href="@{/bulk}">ファイル操作</a>
+        <span class="submenu">
+          <a th:href="@{/bulk/attendances/upload}">出席の一括アップロード</a>
+          <a th:href="@{/bulk/attendances/download/students}">出席の一括ダウンロード【学生ごと】</a>
+          <a th:href="@{/bulk/attendances/download}">出席の一括ダウンロード【講義ごと】</a>
+        </span>
+      </span>
+      <!--/* できる操作（Permission の名前）で出す。立場の列は直接読まない */-->
+      <a th:if="${currentUser.can('USERS_MANAGE')}" th:href="@{/users}">ユーザー</a>
+      <th:block th:if="${currentUser.can('SETTINGS_MANAGE')}">
+        <a th:href="@{/settings/attendance-statuses}">出席区分</a>
+        <a th:href="@{/settings/attributes}">属性</a>
+        <a th:href="@{/settings/roles}">役割</a>
+      </th:block>
+    </nav>
+    <div class="account" th:if="${currentUser}">
+      <span th:text="|${currentUser.displayName()}（${currentUser.role().label()}）|">名前</span>
+      <form method="post" th:action="@{/logout}"><button type="submit" class="link">ログアウト</button></form>
+    </div>
+    <!--/* 今いる画面のメニューに印を付ける（header.js。aria-current） */-->
+    <script th:if="${currentUser}" th:src="@{/js/header.js}"></script>
+    <!--/* 同じブラウザーのほかの画面でログアウトしたとき・タブに戻ってきたときに、ログインが切れていればログイン画面へ（session-watch.js） */-->
+    <script th:if="${currentUser}" th:src="@{/js/session-watch.js}"></script>
+  </header>
+  <!--/* 登録の手順（1 ページ目：主な項目、2 ページ目：付随する項目）。current は今の手順の番号。
+       DB に書き込むのは、2 ページ目の「登録」を押したときだけ */-->
+  <ol th:fragment="steps(first, second, current)" class="steps">
+    <li th:classappend="${current == 1} ? 'current'" th:text="|1. ${first}|">1. 主な項目</li>
+    <li th:classappend="${current == 2} ? 'current'" th:text="|2. ${second}|">2. 付随する項目</li>
+  </ol>
+  <!--/* 一覧のページ送り（表の上と下に出す）。prevUrl・nextUrl は今の条件のまま、ページだけを変えた URL。
+       「← 前へ」「次へ →」はいつも 2 つとも出し、前・次のページがなければ灰色の押せないボタンにする（講義の詳細の「← 前の月」と同じ形）。
+       リンクはボタンの形（app.css の .pager a。枠・マウスを重ねたときの色は一覧の上のボタン〈.links a〉と同じで、文字と上下の余白は小さめ） */-->
+  <nav th:fragment="pager" class="pager" aria-label="ページ送り">
+    <a th:if="${prevUrl}" th:href="${prevUrl}" rel="prev">← 前へ</a>
+    <span class="disabled" aria-disabled="true" th:unless="${prevUrl}">← 前へ</span>
+    <a th:if="${nextUrl}" th:href="${nextUrl}" rel="next">次へ →</a>
+    <span class="disabled" aria-disabled="true" th:unless="${nextUrl}">次へ →</span>
+  </nav>
+  <!--/* 一覧の 1 ページの行数（表の右上。件数の行の右に出す）。pageSizes は Paging の選択肢で、選択肢の値は、その行数に切り替えた一覧の URL
+       （今の条件のまま。今のページの先頭の行が入るページ）。選んだら page-size.js がその URL に移る（フォームでは送らないので name はない）。
+       「戻る」で前の画面が出たときに、ブラウザーが選んだ値を残さないよう autocomplete="off" */-->
+  <label th:fragment="pageSize" class="page-size">表示する行数
+    <select data-page-size autocomplete="off">
+      <option th:each="s : ${pageSizes}" th:value="${s.url()}" th:text="|${s.size()} 行|" th:selected="${s.selected()}">50 行</option>
+    </select>
+  </label>
+  <!--/* 出席区分の色（出席の 2 つの画面。statuses は出席区分の選択肢）。status-colors.js が、ここから区分ごとの CSS の規則を 1 回だけ作り、
+       プルダウンの選択肢・選んでいる区分のプルダウン・「全員を〇〇にする」に色を付ける（style 属性は CSP で使えない）。色のない区分は出さない（白のまま） */-->
+  <div th:fragment="statusPalette(statuses)" hidden data-status-palette>
+    <span th:each="st : ${statuses}" th:if="${st.displayColor() != null}"
+          th:data-code="${st.statusCode()}" th:data-color="${st.displayColor()}"></span>
+  </div>
+</body>
+</html>

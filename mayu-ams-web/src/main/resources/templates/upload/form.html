@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${subject} + 'の CSV ファイルのアップロード')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <!--/* CSV ファイルのアップロードの 1 ページ目（講義・学生・ユーザーで同じ。CsvUpload.showForm）。
+       「次へ」ではチェックするだけで、DB に書き込むのは 2 ページ目の「登録」だけ */-->
+  <!--/* 戻り先は、ふつうは一覧。出席のアップロードは講義（backLabel） */-->
+  <p><a th:href="@{${listUrl}}" th:text="${backLabel} ?: |← ${subject}一覧|">← 一覧</a></p>
+  <h1 th:text="|${subject}の CSV ファイルのアップロード|">CSV ファイルのアップロード</h1>
+  <ol th:replace="~{fragments/layout :: steps('ファイルの選択', '内容の確認', 1)}"></ol>
+
+  <!--/* 前のファイルのエラー。ファイルを選び直したら消す（upload-size.js の data-file-error） */-->
+  <div class="error" th:unless="${errors.isEmpty()}" data-file-error>
+    <p>次のエラーがあるため、1 件も登録していません。ファイルを直して、もう一度アップロードしてください。</p>
+    <ul class="errors">
+      <li th:each="e : ${errors}" th:text="${e}">エラー</li>
+    </ul>
+    <p th:if="${moreErrors > 0}" th:text="|ほかに ${moreErrors} 件のエラーがあります。|">ほかに 0 件</p>
+  </div>
+
+  <!--/* 大きすぎるファイルは、送る前にブラウザーで止める（upload-size.js。10 MB を超えると Tomcat が 413 を返し、この画面を出せないため）。
+       サーバーのチェック（ams.csv.upload の各対象の max-bytes）は今までどおり */-->
+  <form method="post" enctype="multipart/form-data" class="form" th:action="@{|${basePath}/upload|}"
+        th:attr="data-max-bytes=${maxBytes},data-too-large=${tooLarge}">
+    <label>CSV ファイル
+      <input type="file" name="file" accept=".csv,text/csv" required>
+    </label>
+    <p class="error" data-size-error hidden></p>
+    <p class="actions"><button type="submit">次へ →</button></p>
+  </form>
+  <p><a th:href="@{|${basePath}/upload/template|}">テンプレートファイルのダウンロード</a></p>
+
+  <h2>ファイルの書き方</h2>
+  <ul>
+    <li>テンプレートファイルの形のまま使ってください。1 行目は見出しで、テンプレートファイルと同じでなければ読みません。</li>
+    <li>2 行目から、1 行に 1 件ずつ書きます（1 つのファイルで <span th:text="${maxRows}">1000</span> 行・<span th:text="${maxSize}">1 MB</span> まで）。テンプレートファイルの見本の 3 行は、消してから使ってください。</li>
+    <li>文字コードは UTF-8 か Shift_JIS（Excel の「CSV UTF-8」「CSV（コンマ区切り）」のどちらでもよい）。</li>
+    <!--/* 出席のアップロード（updatesExisting）は、すでにある行を上書きする */-->
+    <li th:unless="${updatesExisting}">1 行でもエラーがあれば、1 件も登録しません。すでに登録されているもの、ファイルの中で重複しているもの（大文字・小文字だけが違うものも）はエラーになります。</li>
+    <li th:if="${updatesExisting}">1 行でもエラーがあれば、1 件も登録しません。ファイルの中で重複しているもの（大文字・小文字だけが違うものも）はエラーになります。</li>
+    <li>コードの欄の全角の英数字は、半角として読みます。選択肢のコードは、大文字・小文字のどちらで書いてもかまいません。</li>
+    <li th:each="n : ${notes}" th:text="${n}">説明</li>
+  </ul>
+
+  <table class="columns">
+    <thead><tr><th>列</th><th>必須</th><th>書き方</th></tr></thead>
+    <tbody>
+      <tr th:each="c : ${columns}">
+        <td th:text="${c.name()}">列</td>
+        <td th:text="${c.required()} ? '必須' : ''">必須</td>
+        <td th:text="${c.note()}">書き方</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <th:block th:unless="${choices.isEmpty()}">
+    <h2>選択肢のコード</h2>
+    <details th:each="g : ${choices}" class="choices">
+      <summary th:text="${g.name()}">属性</summary>
+      <table>
+        <thead><tr><th>コード</th><th>名前</th></tr></thead>
+        <tbody>
+          <tr th:if="${g.choices().isEmpty()}"><td colspan="2">選択肢はありません</td></tr>
+          <tr th:each="c : ${g.choices()}">
+            <td th:text="${c.code()}">コード</td>
+            <td th:text="${c.name()}">名前</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+  </th:block>
+</main>
+<script th:src="@{/js/upload-size.js}"></script>
+</body>
+</html>

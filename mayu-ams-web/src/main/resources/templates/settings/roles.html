@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('役割')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <h1>役割</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <div class="intro">
+    <p>ユーザーの役割と、役割でできることを決めます。変更は、その役割のユーザーの次の操作から反映されます。</p>
+    <ul>
+      <li>「権限レベル」：役割でできることを 1〜6 から選びます。番号が小さいほど多くのことができ、上のレベルは下のレベルのできることをすべて持ちます（下の表）。役割を追加するときの初期値は「5: 担当の講義の出席を入力」です。</li>
+      <li>「講義担当者を操作できる」：講義の詳細の画面で、講義担当の追加・削除ができます。権限レベルとは別に決め、操作できるのは、その役割で見られる講義だけです（レベル 5・6 は担当の講義だけ）。レベル 4〜6 の役割に付けると、その役割の人は自分やほかの人を講義担当に足すことができるので、足された人が出席などを変えられるようになります（レベル 4 の人が自分を足すと、参照のみの講義も変えられます。保存したときにも注意を出します）。</li>
+      <li>「講義を担当することができる」：講義の担当に追加できます。レベル 4〜6 の人の担当の講義は、講義担当として登録された講義です。レベル 5・6 で付けないと、見られる講義がありません。</li>
+      <li>「時限出席リスト【…】の属性レベル」：時限出席リストを作成するときに、必ず選ばなければならない属性です。属性番号が 1 からその番号までの属性をすべて選びます（属性の表示順には関係しません）。番号が小さいほど広い範囲でまとめて作成でき、大きいほど細かい範囲ごとにしか作成できません。【学生別】は学生の属性で、学生別の 2 つのリスト（講義全体・講義ごと）に共通です。【講義別】は講義の属性で、講義別の 2 つのリスト（学生全体・学生ごと）に共通です。「一括ダウンロード【学生ごと】の属性レベル」は、ファイル操作の出席の一括ダウンロード【学生ごと】で必ず選ぶ学生の属性、「一括ダウンロード【講義ごと】の属性レベル」は、一括ダウンロード【講義ごと】で必ず選ぶ講義の属性です。</li>
+    </ul>
+    <p>自分の役割の権限レベルは「1: すべてのメニュー」から変えられません。講義担当になっているユーザーがいる役割は「講義を担当することができる」を外せません。ユーザーがいる役割は削除できません。</p>
+  </div>
+
+  <h2>権限レベルでできること</h2>
+  <!--/* 印は Role.can から作る（RoleSettingController.capabilities）。「参照」は見るだけで、入力欄とボタンは出さない */-->
+  <div class="table-scroll">
+  <table class="wrap-head permission-levels">
+    <thead>
+      <tr><th>できること</th>
+        <th th:each="l : ${permissionLevels}" th:text="|${l.value()}: ${l.label()}|">1: すべてのメニュー</th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="c : ${capabilities}">
+        <th scope="row" th:text="${c.name()}">できること</th>
+        <td th:each="m : ${c.marks()}" th:text="${m}">○</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <ul class="level-notes">
+    <li th:each="l : ${permissionLevels}" th:text="|${l.value()}: ${l.label()}：${l.description()}|">説明</li>
+  </ul>
+
+  <h2>役割の一覧</h2>
+  <!--/* 列が多いので、見出しを折り返し（table.wrap-head）、枠の中で横にスクロールする（app.css の .table-scroll） */-->
+  <div class="table-scroll">
+  <table class="wrap-head edit-rows">
+    <thead>
+      <tr><th>コード</th><th>役割の名前</th><th>権限レベル</th><th class="flag">講義担当者を操作できる</th><th class="flag">講義を担当することができる</th>
+        <th>時限出席リスト【学生別】の属性レベル</th><th>時限出席リスト【講義別】の属性レベル</th><th>一括ダウンロード【学生ごと】の属性レベル</th><th>一括ダウンロード【講義ごと】の属性レベル</th>
+        <th>表示順</th><th>ユーザー数</th><th></th>
+        <th class="bulk-delete" th:if="${!roles.isEmpty()}">
+          <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+          <label class="select-all"><input type="checkbox" data-select-all="delete-roles"> すべて選ぶ</label>
+          <form id="delete-roles" method="post" data-bulk-delete data-confirm="選んだ {n} 件の役割を削除しますか？"
+                th:action="@{/settings/roles/selected/delete}">
+            <button type="submit" class="danger outline">削除</button>
+          </form>
+        </th></tr>
+    </thead>
+    <tbody>
+      <tr th:if="${roles.isEmpty()}"><td colspan="12">まだ登録されていません</td></tr>
+      <tr th:each="r : ${roles}">
+        <td th:text="${r.roleCode()}">コード</td>
+        <td><input name="roleName" th:value="${r.roleName()}" th:form="|f-${r.roleCode()}|" required
+                   maxlength="50" aria-label="役割の名前"></td>
+        <td th:insert="~{:: level(${r.permissionLevel()}, |f-${r.roleCode()}|)}"></td>
+        <td><input type="checkbox" name="managesInstructors" value="true"
+                   th:checked="${r.managesInstructors()}" th:form="|f-${r.roleCode()}|"
+                   th:data-manage-confirm="${manageConfirm}" th:data-manage-confirm-above="${manageConfirmAbove}"
+                   aria-label="講義担当者を操作できる"></td>
+        <td><input type="checkbox" name="assignableAsInstructor" value="true"
+                   th:checked="${r.assignableAsInstructor()}" th:form="|f-${r.roleCode()}|"
+                   aria-label="講義を担当することができる"></td>
+        <td th:insert="~{:: required('requiredAttrLevelStudentLists', ${studentLevels}, ${r.requiredAttrLevelStudentLists()}, |f-${r.roleCode()}|, '時限出席リスト【学生別】の属性レベル')}"></td>
+        <td th:insert="~{:: required('requiredAttrLevelLectureLists', ${lectureLevels}, ${r.requiredAttrLevelLectureLists()}, |f-${r.roleCode()}|, '時限出席リスト【講義別】の属性レベル')}"></td>
+        <td th:insert="~{:: required('requiredAttrLevelBulkDownloadStudents', ${studentLevels}, ${r.requiredAttrLevelBulkDownloadStudents()}, |f-${r.roleCode()}|, '一括ダウンロード【学生ごと】の属性レベル')}"></td>
+        <td th:insert="~{:: required('requiredAttrLevelBulkDownload', ${lectureLevels}, ${r.requiredAttrLevelBulkDownload()}, |f-${r.roleCode()}|, '一括ダウンロード【講義ごと】の属性レベル')}"></td>
+        <td><input type="number" name="displayOrder" th:value="${r.displayOrder()}" th:form="|f-${r.roleCode()}|"
+                   min="0" max="255" required aria-label="表示順"></td>
+        <td><a th:href="@{/users(role=${r.roleCode()})}" th:text="${r.users()}">0</a>
+          <span th:if="${r.roleCode() == ownRole}">（自分の役割）</span></td>
+        <td>
+          <form method="post" th:id="|f-${r.roleCode()}|" th:action="@{/settings/roles/{code}(code=${r.roleCode()})}">
+            <button type="submit">変更</button>
+          </form>
+        </td>
+        <!--/* ユーザーがいる立場は削除できないので、チェックボックスを出さない */-->
+        <td class="bulk-delete">
+          <input type="checkbox" name="roleCodes" form="delete-roles" th:if="${r.users() == 0}"
+                 th:value="${r.roleCode()}" th:aria-label="|${r.roleCode()} を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>役割を追加</h2>
+  <form method="post" class="filter" th:action="@{/settings/roles}">
+    <label>コード（半角英数字と - _、20 文字まで） <input name="roleCode" required maxlength="20" size="12"></label>
+    <label>役割の名前 <input name="roleName" required maxlength="50"></label>
+    <label>権限レベル <th:block th:replace="~{:: level(${levelDefault}, null)}"></th:block></label>
+    <label class="check"><input type="checkbox" name="managesInstructors" value="true"
+           th:data-manage-confirm="${manageConfirm}" th:data-manage-confirm-above="${manageConfirmAbove}"> 講義担当者を操作できる</label>
+    <label class="check"><input type="checkbox" name="assignableAsInstructor" value="true" checked> 講義を担当することができる</label>
+    <label>時限出席リスト【学生別】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelStudentLists', ${studentLevels}, ${requiredDefault}, null, null)}"></th:block></label>
+    <label>時限出席リスト【講義別】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelLectureLists', ${lectureLevels}, ${requiredDefault}, null, null)}"></th:block></label>
+    <label>一括ダウンロード【学生ごと】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelBulkDownloadStudents', ${studentLevels}, ${requiredDefault}, null, null)}"></th:block></label>
+    <label>一括ダウンロード【講義ごと】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelBulkDownload', ${lectureLevels}, ${requiredDefault}, null, null)}"></th:block></label>
+    <label>表示順 <input type="number" name="displayOrder" min="0" max="255" required value="0"></label>
+    <button type="submit">追加</button>
+  </form>
+
+  <!--/* 権限レベルの選択肢（1〜6。PermissionLevel）。DB の確認制約で 1〜6 なので、ほかの値はない */-->
+  <th:block th:if="false">
+    <select th:fragment="level(value, form)" name="permissionLevel" th:form="${form}" aria-label="権限レベル">
+      <option th:each="l : ${permissionLevels}" th:value="${l.value()}" th:text="|${l.value()}: ${l.label()}|"
+              th:selected="${l.value() == value}">選択肢</option>
+    </select>
+  </th:block>
+
+  <!--/* リストで指定する属性の範囲の選択肢（attr_no の順）。今の値が属性の定義にない番号なら、その番号も選択肢に出す（保存で変わらないように） */-->
+  <th:block th:if="false">
+    <select th:fragment="required(name, levels, value, form, label)" th:name="${name}" th:form="${form}"
+            th:aria-label="${label}">
+      <option th:each="l : ${levels}" th:value="${l.value()}" th:text="${l.label()}"
+              th:selected="${l.value() == value}">選択肢</option>
+      <option th:unless="${#lists.contains(levels.![value()], value)}" th:value="${value}" th:selected="true"
+              th:text="|${value}: 属性の定義なし|">定義なし</option>
+    </select>
+  </th:block>
+</main>
+<script th:src="@{/js/bulk-delete.js}"></script>
+<script th:src="@{/js/role-settings.js}"></script>
+</body>
+</html>
