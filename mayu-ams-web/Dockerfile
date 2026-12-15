@@ -1,6 +1,6 @@
 # Cloud Run 用のイメージ。先に ./mvnw package で target/app.jar を作ってからビルドする
 # （GitHub Actions の .github/workflows/mayu-ams-web-deploy.yml が行う）
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 
 # root で動かさない
 RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin app

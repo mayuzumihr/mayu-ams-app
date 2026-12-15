@@ -24,7 +24,7 @@
 
 ## 技術スタック
 
-- Java 21 / Spring Boot（バージョンは親 pom.xml を参照）/ Maven（`./mvnw` を使う）
+- Java 25 / Spring Boot（バージョンは親 pom.xml を参照）/ Maven（`./mvnw` を使う）
 - DB: ローカルは Dev Container の MySQL 8.4（ホスト名 `db`、DB 名 `mayu_ams_app`）
 - GCP プロジェクト: `mayu-ams-proto-stg`（region: asia-northeast1）
 

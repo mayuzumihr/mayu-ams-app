@@ -1,7 +1,7 @@
 # mayu-ams-web
 
 出席管理の Web アプリ。neec-eiso-ams の `app/`（2026-12-14 の版）を移し、DB を MariaDB 11.8 から MySQL 8.4 に変えた。
-Spring Boot 4.1 / Java 21 / Thymeleaf / Spring JDBC（JdbcClient）/ Spring Session JDBC。
+Spring Boot 4.1 / Java 25 / Thymeleaf / Spring JDBC（JdbcClient）/ Spring Session JDBC。
 
 ## 移したときに変えたこと
 
