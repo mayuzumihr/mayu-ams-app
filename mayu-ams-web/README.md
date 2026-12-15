@@ -28,7 +28,8 @@ cd mayu-ams-web && ./mvnw test
 ```
 
 結合テスト（`IntegrationTestBase` を継ぐもの）は Testcontainers で MySQL 8.4 を動かすので Docker が要る。
-この Dev Container には Docker がないので、結合テストは GitHub Actions（PR ごと）で動く。
+Dev Container では docker-in-docker の feature で Docker を動かしているので、手元でも `./mvnw test` で結合テストまで動く
+（feature を足す前に作ったコンテナーは、リビルドが要る）。GitHub Actions でも PR ごとに動く。
 
 ## デプロイ
 

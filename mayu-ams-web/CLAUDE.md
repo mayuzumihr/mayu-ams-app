@@ -7,5 +7,5 @@
 
 ## よく使うコマンド
 
-- ビルド・テスト: `cd mayu-ams-web && ./mvnw test`（結合テストは Docker が要るので、Dev Container では動かない。CI で動く）
+- ビルド・テスト: `cd mayu-ams-web && ./mvnw test`（結合テストは Testcontainers で Docker を使う。Dev Container では docker-in-docker で動く。CI でも動く）
 - ローカル起動: `mayu-ams-web/run-local.sh`（http://localhost:8080/。開発用のログインで `user00409` として入る）
