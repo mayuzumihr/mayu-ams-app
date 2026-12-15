@@ -34,9 +34,44 @@ infra/db-vm/01_network.sh       # API の有効化、Cloud NAT、ファイアウ
 infra/db-vm/02_create_vm.sh     # サービスアカウント、内部 IP、データ用ディスク、VM
 infra/db-vm/03_install_mysql.sh # ディスクのマウント、MySQL 8.4 のインストールと設定
 infra/db-vm/04_create_db.sh     # パスワード（Secret Manager）、DB、アプリ用ユーザー
+infra/db-vm/05_backup.sh        # バックアップ（スナップショットのスケジュール、mysqldump を Cloud Storage へ）
 ```
 
 `04` の最後に、スキーマを適用する方法（IAP トンネル + `mysql`）が表示される。
+
+## バックアップ（`05_backup.sh`）
+
+二重に取る。保存の日数や時刻は `config.sh` の「バックアップ」の欄。
+
+| | スナップショット | ダンプ |
+|---|---|---|
+| 対象 | データ用ディスク `ams-db-data` | DB `mayu_ams_app`（`mysqldump`） |
+| いつ | 毎日 3:00（日本時間） | 毎日 2:00（日本時間。VM の systemd タイマー `ams-db-backup.timer`） |
+| 保存 | 7 日 | 30 日（Cloud Storage `gs://mayu-ams-proto-stg-db-backup/mysqldump/`） |
+| 戻し方 | ディスクごと（VM ごと作り直すとき） | 表・行の単位でも（間違えて消したデータを戻すとき） |
+
+- スナップショットは MySQL を止めずに取る（クラッシュ整合。戻したあと、起動時に InnoDB が自動で回復する）
+- ダンプは `--single-transaction` でアプリを止めずに取る。最後まで書けたものだけを送る
+- VM のサービスアカウントは、バケットにオブジェクトを**作るだけ**（読む・消すはできない）
+- ダンプには学生の情報が入る。バケットは公開できない設定（公開アクセスの防止）にしてある
+
+確認：
+
+```bash
+gcloud --project=mayu-ams-proto-stg compute snapshots list --filter="sourceDisk~ams-db-data"
+gcloud --project=mayu-ams-proto-stg storage ls -l gs://mayu-ams-proto-stg-db-backup/mysqldump/
+# VM で：直近の結果と、次に動く時刻
+systemctl status ams-db-backup.service; systemctl list-timers ams-db-backup.timer
+```
+
+ダンプから戻す（Cloud Shell で。戻し先の表の中身は置き換わる）：
+
+```bash
+gcloud --project=mayu-ams-proto-stg storage cp gs://mayu-ams-proto-stg-db-backup/mysqldump/<ファイル名> .
+gcloud --project=mayu-ams-proto-stg compute scp <ファイル名> ams-db:~ --zone=asia-northeast1-b --tunnel-through-iap
+# VM で（MySQL のダンプは表ごとに DROP → CREATE → INSERT する）
+zcat ~/<ファイル名> | sudo mysql mayu_ams_app && rm ~/<ファイル名>
+```
 
 ## メモ
 
@@ -45,5 +80,4 @@ infra/db-vm/04_create_db.sh     # パスワード（Secret Manager）、DB、ア
   - SSH: `gcloud compute ssh ams-db --zone=asia-northeast1-b --tunnel-through-iap`
 - タイムゾーンは `+09:00`（ローカルの Dev Container と同じ JST）
 - アプリ用ユーザーには DDL の権限（CREATE / ALTER / DROP など）も付けている。スキーマを当てるため。本番では DDL 用とアプリ用に分けたい
-- バックアップ（スナップショットのスケジュール、`mysqldump` から Cloud Storage へ）はまだ設定していない
 - MySQL の APT 設定パッケージ（`mysql-apt-config`）に入っている署名鍵の期限は 2027-10-23。それまでに `config.sh` の版と SHA-256 を更新すること
