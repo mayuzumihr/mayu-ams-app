@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${subject} + 'の CSV ファイルのアップロード')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="wide">
+  <!--/* CSV ファイルのアップロードの 2 ページ目（CsvUpload.showConfirm）。ファイルの文字は hidden の欄で持ち、
+       「登録」でもう一度すべてをチェックしてから、1 つのトランザクションで登録する */-->
+  <!--/* 戻り先は、ふつうは一覧。出席のアップロードは講義（backLabel） */-->
+  <p><a th:href="@{${listUrl}}" th:text="${backLabel} ?: |← ${subject}一覧|">← 一覧</a></p>
+  <h1 th:text="|${subject}の CSV ファイルのアップロード|">CSV ファイルのアップロード</h1>
+  <ol th:replace="~{fragments/layout :: steps('ファイルの選択', '内容の確認', 2)}"></ol>
+
+  <!--/* 出席のアップロードで、講義にない実施日・時限を追加するとき（AttendanceCsv.showConfirm） */-->
+  <p class="note" th:each="n : ${confirmNotes}" th:text="${n}">説明</p>
+  <p th:text="|次の ${preview.size()} 件を登録します。内容を確かめて「登録」を押してください（まだ登録していません）。|">次の 0 件を登録します。</p>
+  <form method="post" enctype="multipart/form-data" class="actions" th:action="@{|${basePath}/upload/register|}">
+    <input type="hidden" name="csv" th:value="${csv}">
+    <a th:href="@{|${basePath}/upload|}">← 戻る</a>
+    <button type="submit">登録</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="num">行</th>
+        <th th:each="h : ${header}" th:text="${h}">列</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="row : ${preview}">
+        <td th:each="v, s : ${row}" th:text="${v}" th:classappend="${s.first} ? 'num'">値</td>
+      </tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

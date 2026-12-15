@@ -15,9 +15,14 @@
   - `old-schema.sql` : 元の MariaDB 11.8 のダンプ（参考用。編集しない。`.gitignore` 対象で Git 管理外）
   - `cloudshell_inventory.sh` : Cloud Shell 環境の棚卸しスクリプト
 - `ams-db/`     : 将来の Flyway マイグレーション用（当面は使わない）
-- `ams-web/`    : 出席登録の Web アプリ → Cloud Run サービス `ams-web`
+- `mayu-ams-web/`: 出席登録の Web アプリ（neec-eiso-ams の `app/` を移したもの。2026-12-15）→ Cloud Run サービス `mayu-ams-web`
+  - 単独の Maven プロジェクト（親 pom はまだない）。Java のパッケージ名は `net.mayuzumi.ams`（ドメイン mayuzumi.net。元は `jp.ac.neec.eiso.ams`）
+  - テストは `../ams-migrate/schema-mysql84.sql` を読む。デプロイの設定は `.github/workflows/mayu-ams-web-deploy.yml`
+- `ams-web/`    : （予定。いまは `mayu-ams-web/` を使う）
 - `ams-trans/`  : UI なしのデータ転送バッチ → Cloud Run Jobs `ams-trans`
 - `infra/db-vm/`: 試作用 DB（GCE の VM 上の MySQL 8.4）の構築スクリプト。使い方は同じフォルダーの README.md
+- `infra/cloud-run/`: Cloud Run と GitHub Actions からのデプロイの準備スクリプト。使い方は同じフォルダーの README.md
+- `ams-migrate/neec-eiso-ams/`: 移行元アプリの作業コピー（`.gitignore` 対象。読むだけで、変更・コミットしない）
 
 ## 技術スタック
 
@@ -29,7 +34,8 @@
 
 - ビルド: `./mvnw -q package`
 - テスト: `./mvnw test`
-- Web をローカル起動: `./mvnw -pl ams-web spring-boot:run -Dspring-boot.run.profiles=local`
+- Web のビルド・テスト: `cd mayu-ams-web && ./mvnw test`（結合テストは Docker が要るので、Dev Container では動かない。CI で動く）
+- Web をローカル起動: `mayu-ams-web/run-local.sh`（http://localhost:8080/。開発用のログインで `user00409` として入る）
 
 ## ルール
 

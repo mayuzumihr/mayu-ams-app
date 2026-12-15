@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ユーザーの登録')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{${listUrl}}">← ユーザー一覧</a></p>
+  <h1>ユーザーの登録</h1>
+  <ol th:replace="~{fragments/layout :: steps('基本情報', '認証情報', 2)}"></ol>
+  <p class="error" th:if="${error}" th:text="${error}">エラー</p>
+
+  <dl class="props">
+    <dt>ユーザー ID</dt><dd th:text="${target.userId()}">ユーザー ID</dd>
+    <dt>役割</dt><dd th:text="${target.role().label()}">役割</dd>
+    <dt>氏名</dt><dd th:text="${target.fullName()}">氏名</dd>
+    <th:block th:if="${!target.fullNameKana().isEmpty()}">
+      <dt>フリガナ</dt><dd th:text="${target.fullNameKana()}">フリガナ</dd>
+    </th:block>
+    <dt>略称</dt><dd th:text="${target.shortName()}">略称</dd>
+    <dt>メールアドレス</dt><dd th:text="${target.email()}">メールアドレス</dd>
+  </dl>
+
+  <form method="post" class="form" th:action="@{/users}">
+    <!--/* 1 ページ目の項目（登録のときに、もう一度チェックする） */-->
+    <input type="hidden" name="userId" th:value="${target.userId()}">
+    <input type="hidden" name="role" th:value="${target.role().code()}">
+    <input type="hidden" name="familyName" th:value="${target.familyName()}">
+    <input type="hidden" name="familyNameKana" th:value="${target.familyNameKana()}">
+    <input type="hidden" name="givenNameKana" th:value="${target.givenNameKana()}">
+    <input type="hidden" name="givenName" th:value="${target.givenName()}">
+    <input type="hidden" name="shortName" th:value="${target.shortName()}">
+    <input type="hidden" name="email" th:value="${target.email()}">
+
+    <h2>ログインに使う ID サービスのアカウント</h2>
+    <label th:each="idp : ${idps}">
+      <span th:text="${idp.matchesByClaim() ? '証明情報（IdP: ' + idp.idpName() + ' / Claim Type: ' + idp.matchClaim() + '）' : '証明情報（IdP: ' + idp.idpName() + ' / Subject）'}">証明情報（IdP: Google / Claim Type: email）</span>
+      <input th:name="|idp_${idp.idpCode()}|" th:value="${identityValues.get(idp.idpCode())}"
+             th:maxlength="${idp.matchesByClaim() ? matchValueMax : subjectMax}">
+    </label>
+    <p class="actions">
+      <button type="submit" class="secondary outline" formnovalidate th:formaction="@{/users/new/back}">← 戻る</button>
+      <button type="submit">登録</button>
+    </p>
+  </form>
+</main>
+</body>
+</html>

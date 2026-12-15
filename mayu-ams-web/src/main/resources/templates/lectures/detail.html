@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${lecture.lectureName()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{${listUrl}}">← 講義一覧</a></p>
+  <h1 th:text="${lecture.lectureName()}">講義名</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+
+  <dl class="props" th:unless="${canEditLecture}">
+    <dt>講義コード</dt><dd th:text="${lecture.lectureCode()}">講義コード</dd>
+    <th:block th:each="d : ${catalog.definitions()}">
+      <dt th:text="${d.attrName()}">属性</dt>
+      <dd th:text="${catalog.valueName(lecture.attr(d.attrNo()))}">値</dd>
+    </th:block>
+    <dt>備考</dt><dd class="note-text" th:text="${note != null ? note : '（なし）'}">備考</dd>
+  </dl>
+
+  <th:block th:if="${canEditLecture}">
+    <h2>講義の情報</h2>
+    <form method="post" class="form attribute-form"
+          th:action="@{/lectures/{code}(code=${lecture.lectureCode()})}">
+      <label>講義コード（変えられません） <input th:value="${lecture.lectureCode()}" disabled></label>
+      <label>講義名 <input name="lectureName" th:value="${lecture.lectureName()}" required th:maxlength="${nameMax}"></label>
+      <label><span th:text="|備考（任意。${noteMax} 文字まで。改行を使えます）|">備考（任意）</span>
+        <textarea name="note" rows="4" th:maxlength="${noteMax}" th:text="${note}"></textarea>
+      </label>
+      <label>年度（数字）
+        <input type="number" name="fiscalYear" th:value="${lecture.fiscalYear()}" required th:min="${yearMin}" th:max="${yearMax}">
+      </label>
+      <fieldset>
+        <legend>属性</legend>
+        <p class="note">属性の木がある属性は、上の段で選んだものに合う選択肢だけが出ます。</p>
+        <!--/* 今の組み合わせが属性の木にないとき（木からノードが消えたときなど）。今の値は選択肢に残し、変えなければそのまま保存する */-->
+        <th:block th:with="outside=${catalog.outsideTree(lecture.attrs())}">
+          <p class="error" th:if="${outside != null}"
+             th:text="|この講義の属性の組み合わせ（${outside}）は、属性の木にありません。属性を変えずに保存すると、そのまま残ります。属性を変えるときは、木にある組み合わせを選んでください。|">木にない組み合わせ</p>
+        </th:block>
+        <label th:each="d : ${catalog.definitions()}">
+          <span th:text="${d.attrName()}">属性</span>
+          <select th:name="${d.column()}" th:data-tree-level="${catalog.treeLevel(d)}">
+            <option value="">（なし）</option>
+            <option th:each="v : ${catalog.options(d, lecture.attr(d.attrNo()))}" th:value="${v.valueCode()}" th:text="${v.valueName()}"
+                    th:data-parents="${catalog.treeLevel(d) != null ? catalog.parentsOf(v.valueCode()) : null}"
+                    th:selected="${v.valueCode() == lecture.attr(d.attrNo())}">選択肢</option>
+          </select>
+        </label>
+      </fieldset>
+      <p><button type="submit">講義の情報を変更</button></p>
+    </form>
+  </th:block>
+
+  <h2>講義担当</h2>
+  <p class="note" th:if="${canManageInstructors}">この講義のデータを扱える教員です。授業をしない人（担任など）も登録できます。</p>
+  <table>
+    <thead><tr><th>ユーザー ID</th><th>名前</th>
+      <!--/* 削除は、各行のチェックボックス（form 属性でこのフォームにつながる）で選んで、見出しのボタン 1 回で */-->
+      <th class="bulk-delete" th:if="${canManageInstructors and !instructors.isEmpty()}">
+        <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+        <label class="select-all"><input type="checkbox" data-select-all="delete-instructors"> すべて選ぶ</label>
+        <form id="delete-instructors" method="post" data-bulk-delete data-confirm="選んだ {n} 名を講義担当から削除しますか？"
+              th:action="@{/lectures/{code}/instructors/selected/delete(code=${lecture.lectureCode()})}">
+          <button type="submit" class="danger outline">削除</button>
+        </form>
+      </th></tr></thead>
+    <tbody>
+      <tr th:if="${instructors.isEmpty()}"><td colspan="2">まだ登録されていません</td></tr>
+      <tr th:each="u : ${instructors}">
+        <td th:text="${u.userId()}">ユーザー ID</td>
+        <td th:text="${u.displayName()}">名前</td>
+        <td class="bulk-delete" th:if="${canManageInstructors}">
+          <input type="checkbox" name="userIds" form="delete-instructors" th:value="${u.userId()}"
+                 th:aria-label="|${u.userId()} を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <th:block th:if="${canManageInstructors}">
+    <h3 id="instructor-search">教員を探して追加</h3>
+    <form method="get" class="add" th:action="@{/lectures/{code}(code=${lecture.lectureCode()})}">
+      <input type="search" name="iq" th:value="${iq}" required
+             placeholder="ユーザー ID・氏名・フリガナ・略称・メールアドレス" aria-label="追加する教員を探す">
+      <button type="submit">探す</button>
+      <a th:if="${!iq.isEmpty()}" th:href="@{/lectures/{code}(code=${lecture.lectureCode()})}">検索をやめる</a>
+    </form>
+    <th:block th:if="${!iq.isEmpty()}">
+      <p class="note" th:if="${candidates.isEmpty()}">見つかりません（講義を担当することができる役割で、まだ担当になっていない人から探します）。</p>
+      <form method="post" th:unless="${candidates.isEmpty()}"
+            th:action="@{/lectures/{code}/instructors(code=${lecture.lectureCode()})}">
+        <input type="hidden" name="iq" th:value="${iq}">
+        <p class="note" th:if="${moreCandidates}"
+           th:text="|${maxCandidates} 名より多く見つかりました。最初の ${maxCandidates} 名を出しています。キーワードを足して絞ってください。|">
+          多すぎます
+        </p>
+        <table>
+          <thead><tr><th></th><th>ユーザー ID</th><th>氏名</th></tr></thead>
+          <tbody>
+            <tr th:each="u, st : ${candidates}">
+              <td><input type="checkbox" name="userIds" th:value="${u.userId()}" th:id="|candidate-${st.index}|"></td>
+              <td><label th:for="|candidate-${st.index}|" th:text="${u.userId()}">ユーザー ID</label></td>
+              <td th:text="${u.displayName()}">氏名</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="add"><button type="submit">選んだ教員を担当に追加</button></p>
+      </form>
+    </th:block>
+
+    <h3>ユーザー ID でまとめて追加</h3>
+    <form method="post" class="add-students"
+          th:action="@{/lectures/{code}/instructors(code=${lecture.lectureCode()})}">
+      <label><span th:text="|追加するユーザー ID（改行・空白・カンマ区切りで複数可。一度に ${maxInstructorsPerAdd} 名まで）|">追加するユーザー ID（改行・空白・カンマ区切りで複数可。一度に 100 名まで）</span>
+        <textarea name="userIds" rows="2" required></textarea>
+      </label>
+      <button type="submit">担当に追加</button>
+    </form>
+  </th:block>
+
+  <h2 id="periods">実施日・時限</h2>
+  <!--/* 追加できなかった理由（時限の最大番号を超えた、すでにある、など）。時限の最大番号はテナントの設定（t_tenants.lecture_period_max_value）で、
+       サーバーで確かめる（入力欄に max を付けると、ブラウザーが送信を止めて理由が画面に残らないため付けない） */-->
+  <p class="error" th:if="${periodError}" th:text="${periodError}">エラー</p>
+  <!--/* 見るだけの講義（LectureGuard。権限レベル 4 の担当以外の講義、レベル 6 の担当の講義）では、追加・削除と出席の CSV のアップロード・テンプレートを出さない。
+       出席データのダウンロードは canDownloadAttendance（レベル 1〜5。レベル 4 は見るだけの講義も） */-->
+  <p class="note" th:if="${canEditAttendance}">日付・時限を追加すると、履修者全員の出席が「未入力」で作成されます。日付をクリックすると出席を入力できます。</p>
+  <p class="note" th:unless="${canEditAttendance}">この講義は参照のみです。日付をクリックすると出席を見られます（入力・変更はできません）。</p>
+  <p class="links">
+    <a th:href="@{/lectures/{code}/attendances(code=${lecture.lectureCode()})}"
+       th:text="${canEditAttendance} ? '出席の一覧（全員 × 全日付・時限で入力）' : '出席の一覧（全員 × 全日付・時限）'">出席の一覧（全員 × 全日付・時限で入力）</a>
+    <a th:if="${canEditAttendance}" th:href="@{/lectures/{code}/attendances/upload(code=${lecture.lectureCode()})}">CSV ファイルのアップロード</a>
+    <a th:if="${canDownloadAttendance}" th:href="@{/lectures/{code}/attendances/csv(code=${lecture.lectureCode()})}">出席データのダウンロード</a>
+    <a th:if="${canEditAttendance}" th:href="@{/lectures/{code}/attendances/upload/template(code=${lecture.lectureCode()})}">テンプレートファイルのダウンロード</a>
+  </p>
+  <form method="post" class="add" th:if="${canEditAttendance}" th:action="@{/lectures/{code}/periods(code=${lecture.lectureCode()})}">
+    <input type="date" name="lectureDate" required aria-label="実施日">
+    <!--/* 時限とコマ数はプルダウン（タブレットでも選びやすいように）。時限の選択肢は 1〜時限の最大番号（t_tenants.lecture_period_max_value）。
+         コマ数の選択肢は、はじめは 1〜時限の最大番号で、時限を選ぶと lecture-periods.js が 1〜（最大番号 − 時限 + 1）に絞る
+         （例：5 限・4 コマなら 5〜8 限）。最後の時限が上限を超えないかは、今までどおりサーバーでも確かめる */-->
+    <select name="periodNo" required aria-label="時限">
+      <option value="">時限</option>
+      <option th:each="n : ${#numbers.sequence(1, periodMax)}" th:value="${n}" th:text="${n} + ' 限'"></option>
+    </select>
+    <select name="periodCount" required aria-label="コマ数" th:data-period-max="${periodMax}">
+      <option value="">コマ数</option>
+      <option th:each="n : ${#numbers.sequence(1, periodMax)}" th:value="${n}" th:text="${n} + ' コマ'"></option>
+    </select>
+    <button type="submit">日付・時限を追加</button>
+  </form>
+  <!--/* 一覧は 1 か月ごと。「← 前の月」「次の月 →」は、時限のある前後の月へ（時限のない月は飛ばす。PeriodMonths） */-->
+  <nav class="pager month-pager" th:if="${periodMonths.current() != null}" aria-label="実施日・時限の月">
+    <a th:if="${periodMonths.previous() != null}" rel="prev"
+       th:href="@{/lectures/{code}#periods(code=${lecture.lectureCode()},pm=${periodMonths.previous()})}">← 前の月</a>
+    <span class="disabled" aria-disabled="true" th:if="${periodMonths.previous() == null}">← 前の月</span>
+    <strong th:text="${periodMonths.currentLabel()}">2026 年 10 月</strong>
+    <span class="note" th:text="|${periods.size()} 件（全 ${periodMonths.total()} 件）|">16 件（全 128 件）</span>
+    <a th:if="${periodMonths.next() != null}" rel="next"
+       th:href="@{/lectures/{code}#periods(code=${lecture.lectureCode()},pm=${periodMonths.next()})}">次の月 →</a>
+    <span class="disabled" aria-disabled="true" th:if="${periodMonths.next() == null}">次の月 →</span>
+  </nav>
+  <table>
+    <thead><tr><th>実施日</th><th>時限</th><th th:text="${canEditAttendance} ? '出席の入力' : '入力済み'">出席の入力</th>
+      <th class="bulk-delete" th:if="${canEditAttendance and !periods.isEmpty()}">
+        <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+        <label class="select-all"><input type="checkbox" data-select-all="delete-periods"> すべて選ぶ</label>
+        <form id="delete-periods" method="post" data-bulk-delete
+              data-confirm="選んだ {n} 件の日付・時限を削除しますか？（入力した出席も削除されます）"
+              th:action="@{/lectures/{code}/periods/selected/delete(code=${lecture.lectureCode()})}">
+          <!--/* 削除のあとも、同じ月の一覧に戻す */-->
+          <input type="hidden" name="pm" th:value="${periodMonths.current()}">
+          <button type="submit" class="danger outline">削除</button>
+        </form>
+      </th></tr></thead>
+    <tbody>
+      <tr th:if="${periods.isEmpty()}"><td colspan="3">まだ登録されていません</td></tr>
+      <tr th:each="p : ${periods}">
+        <td><a th:href="@{/lectures/{code}/periods/{date}/{no}(code=${lecture.lectureCode()},date=${p.lectureDate()},no=${p.periodNo()})}"
+               th:text="${p.lectureDate()}">実施日</a></td>
+        <td th:text="|${p.periodNo()} 限|">時限</td>
+        <td th:text="|${p.recorded()} / ${p.total()} 名|">入力済み</td>
+        <td class="bulk-delete" th:if="${canEditAttendance}">
+          <input type="checkbox" name="periods" form="delete-periods" th:value="|${p.lectureDate()}:${p.periodNo()}|"
+                 th:aria-label="|${p.lectureDate()} ${p.periodNo()} 限を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 th:text="|履修者（${students.size()} 名）|">履修者</h2>
+  <p class="note" th:if="${canEditAttendance}">追加できるのは、講義の属性と合う学生だけです（学生の属性のうち、講義と同じ選択肢を使う属性がすべて同じ年度でそろう学生。講義の属性が空の項目は比べません）。</p>
+  <!--/* 履修者に追加したあとで講義や学生の属性が変わり、今は合わなくなった履修者（LectureStudentRepository.findMismatchedStudents）。
+       注意を出すだけで、履修と出席はそのまま */-->
+  <p class="warning" th:unless="${mismatchedStudents.isEmpty()}"
+     th:text="|今の属性が講義の属性と合わない履修者が ${mismatchedStudents.size()} 名います（下の一覧の「講義の属性と合わない」）。講義か学生の属性を確かめてください。履修と出席はそのまま残ります。|">注意</p>
+  <form method="post" class="add-students" th:if="${canEditAttendance}"
+        th:action="@{/lectures/{code}/students(code=${lecture.lectureCode()})}">
+    <label><span th:text="|追加する学籍番号（改行・空白・カンマ区切りで複数可。一度に ${maxStudentsPerAdd} 名まで）|">追加する学籍番号（改行・空白・カンマ区切りで複数可。一度に 500 名まで）</span>
+      <textarea name="studentCodes" rows="3" required></textarea>
+    </label>
+    <button type="submit">履修者に追加</button>
+  </form>
+  <table>
+    <thead><tr><th>学籍番号</th><th>氏名</th><th>出席率</th>
+      <th class="bulk-delete" th:if="${canEditAttendance and !students.isEmpty()}">
+        <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+        <label class="select-all"><input type="checkbox" data-select-all="delete-students"> すべて選ぶ</label>
+        <form id="delete-students" method="post" data-bulk-delete
+              data-confirm="選んだ {n} 名を履修者から削除しますか？（出席を入力済みの学生は削除できません）"
+              th:action="@{/lectures/{code}/students/selected/delete(code=${lecture.lectureCode()})}">
+          <button type="submit" class="danger outline">削除</button>
+        </form>
+      </th></tr></thead>
+    <tbody>
+      <tr th:if="${students.isEmpty()}"><td colspan="3">履修者はいません</td></tr>
+      <tr th:each="s : ${students}">
+        <!--/* 講義の詳細を開ける人は、その履修者の詳細も開ける（StudentRepository.isVisible） */-->
+        <td><a th:href="@{/students/{code}(code=${s.studentCode()})}" th:text="${s.studentCode()}">学籍番号</a></td>
+        <td><span th:text="${s.studentName()}">氏名</span>
+          <span class="rejected" th:if="${mismatchedStudents.contains(s.studentCode())}">（講義の属性と合わない）</span></td>
+        <td th:text="${s.rateText()}">出席率</td>
+        <td class="bulk-delete" th:if="${canEditAttendance}">
+          <input type="checkbox" name="studentCodes" form="delete-students" th:value="${s.studentCode()}"
+                 th:aria-label="|${s.studentCode()} を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="rejected" th:each="e : ${studentErrors}" th:text="${e}">登録できなかった学籍番号と理由</p>
+
+  <th:block th:if="${canEditLecture}">
+    <h2>削除</h2>
+    <p class="note">履修者か実施日・時限がある講義は削除できません。先に実施日・時限と履修者を削除してください。講義担当は、講義といっしょに削除します。</p>
+    <form method="post" data-confirm-submit="この講義を削除しますか？"
+          th:action="@{/lectures/{code}/delete(code=${lecture.lectureCode()})}">
+      <button type="submit" class="danger outline">この講義を削除</button>
+    </form>
+  </th:block>
+</main>
+<script th:src="@{/js/confirm.js}"></script>
+<script th:src="@{/js/attribute-tree.js}"></script>
+<script th:src="@{/js/bulk-delete.js}"></script>
+<script th:src="@{/js/lecture-periods.js}"></script>
+</body>
+</html>

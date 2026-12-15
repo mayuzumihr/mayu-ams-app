@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('属性')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <h1>属性</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <p><a th:href="@{/settings/attributes/tree}">属性の木（学校 → カレッジ → 学科 などの組み合わせ）</a></p>
+
+  <h2>属性の定義</h2>
+  <p class="note">講義・学生の属性 1〜10 の意味を決めます。「選択肢の属性番号」は、下の選択肢のどの番号を使うかです（同じ選択肢を使う講義と学生の属性には、同じ番号を指定します）。データがある属性は、削除と選択肢の属性番号の変更ができません。</p>
+  <!--/* 狭い画面では、枠の中で横にスクロールする（app.css の .table-scroll） */-->
+  <div class="table-scroll">
+  <table class="edit-rows">
+    <thead><tr><th>対象</th><th>属性番号</th><th>属性名</th><th>選択肢の属性番号</th><th>表示順</th><th>データ数</th><th></th>
+        <th class="bulk-delete" th:if="${!definitions.isEmpty()}">
+          <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+          <label class="select-all"><input type="checkbox" data-select-all="delete-definitions"> すべて選ぶ</label>
+          <form id="delete-definitions" method="post" data-bulk-delete data-confirm="選んだ {n} 件の属性を削除しますか？"
+                th:action="@{/settings/attributes/definitions/selected/delete}">
+            <button type="submit" class="danger outline">削除</button>
+          </form>
+        </th></tr></thead>
+    <tbody>
+      <tr th:if="${definitions.isEmpty()}"><td colspan="7">まだ登録されていません</td></tr>
+      <tr th:each="d : ${definitions}" th:with="fid=|d-${d.targetType()}-${d.attrNo()}|">
+        <td th:text="${targets[d.targetType()]}">対象</td>
+        <td th:text="${d.attrNo()}">番号</td>
+        <td><input name="attrName" th:value="${d.attrName()}" th:form="${fid}" required maxlength="50" aria-label="属性名"></td>
+        <td>
+          <select name="valueSetNo" th:form="${fid}" aria-label="選択肢の属性番号">
+            <option th:each="n : ${#numbers.sequence(1, 10)}" th:value="${n}" th:text="${n}"
+                    th:selected="${n == d.valueSetNo()}" th:disabled="${d.used() > 0 and n != d.valueSetNo()}">番号</option>
+          </select>
+        </td>
+        <td><input type="number" name="displayOrder" th:value="${d.displayOrder()}" th:form="${fid}" min="0" max="255"
+                   required aria-label="表示順"></td>
+        <td th:text="${d.used()}">データ数</td>
+        <td>
+          <form method="post" th:id="${fid}"
+                th:action="@{/settings/attributes/definitions/{t}/{n}(t=${d.targetType()},n=${d.attrNo()})}">
+            <button type="submit">変更</button>
+          </form>
+        </td>
+        <!--/* データがある属性は削除できないので、チェックボックスを出さない */-->
+        <td class="bulk-delete">
+          <input type="checkbox" name="definitions" form="delete-definitions" th:if="${d.used() == 0}"
+                 th:value="|${d.targetType()}:${d.attrNo()}|" th:aria-label="|${targets[d.targetType()]}の属性 ${d.attrNo()} を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <form method="post" class="filter" th:action="@{/settings/attributes/definitions}">
+    <label>対象
+      <select name="targetType">
+        <option th:each="t : ${targets}" th:value="${t.key}" th:text="${t.value}">対象</option>
+      </select>
+    </label>
+    <label>属性番号
+      <select name="attrNo"><option th:each="n : ${#numbers.sequence(1, 10)}" th:value="${n}" th:text="${n}">番号</option></select>
+    </label>
+    <label>属性名 <input name="attrName" required maxlength="50"></label>
+    <label>選択肢の属性番号
+      <select name="valueSetNo"><option th:each="n : ${#numbers.sequence(1, 10)}" th:value="${n}" th:text="${n}">番号</option></select>
+    </label>
+    <label>表示順 <input type="number" name="displayOrder" min="0" max="255" required value="0"></label>
+    <button type="submit">属性を追加</button>
+  </form>
+
+  <h2 id="values">属性の選択肢</h2>
+  <p class="note">選択肢コードはテナントの中で一意にし、半角英数字だけにします（例：A1、B2）。「-」は属性の木の経路の区切りに使うため使えません。コードと選択肢の属性番号はあとから変えられません。講義・学生のデータか属性の木で使っている選択肢は削除できません。</p>
+  <!--/* 狭い画面では、枠の中で横にスクロールする（app.css の .table-scroll） */-->
+  <div class="table-scroll">
+  <table class="edit-rows">
+    <thead><tr><th>選択肢の属性番号</th><th>使う属性</th><th>コード</th><th>選択肢名</th><th>表示順</th><th>使用数</th><th></th>
+        <th class="bulk-delete" th:if="${!values.isEmpty()}">
+          <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+          <label class="select-all"><input type="checkbox" data-select-all="delete-values"> すべて選ぶ</label>
+          <form id="delete-values" method="post" data-bulk-delete data-confirm="選んだ {n} 件の選択肢を削除しますか？"
+                th:action="@{/settings/attributes/values/selected/delete}">
+            <button type="submit" class="danger outline">削除</button>
+          </form>
+        </th></tr></thead>
+    <tbody>
+      <tr th:if="${values.isEmpty()}"><td colspan="7">まだ登録されていません</td></tr>
+      <tr th:each="v : ${values}" th:with="fid=|v-${v.valueCode()}|">
+        <td th:text="${v.valueSetNo()}">番号</td>
+        <td th:text="${usedBy[v.valueSetNo()]}">使う属性</td>
+        <td th:text="${v.valueCode()}">コード</td>
+        <td><input name="valueName" th:value="${v.valueName()}" th:form="${fid}" required maxlength="100" aria-label="選択肢名"></td>
+        <td><input type="number" name="displayOrder" th:value="${v.displayOrder()}" th:form="${fid}" min="0" max="65535"
+                   required aria-label="表示順"></td>
+        <td th:text="${v.used()}">使用数</td>
+        <td>
+          <form method="post" th:id="${fid}" th:action="@{/settings/attributes/values/{code}(code=${v.valueCode()})}">
+            <button type="submit">変更</button>
+          </form>
+        </td>
+        <!--/* 使っている選択肢は削除できないので、チェックボックスを出さない */-->
+        <td class="bulk-delete">
+          <input type="checkbox" name="valueCodes" form="delete-values" th:if="${v.used() == 0}"
+                 th:value="${v.valueCode()}" th:aria-label="|${v.valueCode()} を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <form method="post" class="filter" th:action="@{/settings/attributes/values}">
+    <label>選択肢の属性番号
+      <select name="valueSetNo"><option th:each="n : ${#numbers.sequence(1, 10)}" th:value="${n}" th:text="${n}">番号</option></select>
+    </label>
+    <label>コード <input name="valueCode" required maxlength="30"></label>
+    <label>選択肢名 <input name="valueName" required maxlength="100"></label>
+    <label>表示順 <input type="number" name="displayOrder" min="0" max="65535" required value="0"></label>
+    <button type="submit">選択肢を追加</button>
+  </form>
+</main>
+<script th:src="@{/js/bulk-delete.js}"></script>
+</body>
+</html>

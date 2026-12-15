@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('時限出席リスト')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <h1>時限出席リスト</h1>
+  <!--/* 担当以外の講義を見られない立場（権限レベル 5・6。Permission.ALL_LECTURES_VIEW ができない）だけ。どのリストにも共通なので、ここにまとめて出す */-->
+  <p class="warning" th:unless="${wholeTenant}"><strong>どのリストも、担当している講義の出席だけを数えます。担当していない講義の出席情報は含まれません。</strong>そのため、学生の時限出席率が正しく算出されないことがあります。</p>
+  <div class="intro">
+    <p>時限出席リストを作成します。作成するリストを選んでください。</p>
+  </div>
+  <!--/* 学生別（①②）と講義別（③④）に分ける。リンクは短い名前（RateList.menuLabel）だけ */-->
+  <section th:each="g : ${groups}">
+    <h2 th:text="${g.heading()}">学生別リスト</h2>
+    <ul class="list-menu">
+      <li th:each="l : ${g.lists()}"><a th:href="@{/lists/{path}(path=${l.path()})}" th:title="${l.title()}" th:text="${l.menuLabel()}">講義全体</a>：<span th:text="${l.menuNote()}">説明</span></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('講義の登録')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{${listUrl}}">← 講義一覧</a></p>
+  <h1>講義の登録</h1>
+  <ol th:replace="~{fragments/layout :: steps('基本情報', '属性情報', 1)}"></ol>
+  <p class="error" th:if="${error}" th:text="${error}">エラー</p>
+
+  <form method="post" class="form" th:action="@{/lectures/new}">
+    <label><span th:text="|講義コード（${codeRule.description()}。あとから変えられません）|">講義コード（半角英数字と - _ の 11 文字以内。あとから変えられません）</span>
+      <!--/* pattern は付けない（全角で入れても、サーバーで半角にしてから確かめるため。FormText.code） */-->
+      <input name="lectureCode" th:value="${lectureCode}" required th:maxlength="${codeRule.maxLength()}">
+    </label>
+    <label>講義名 <input name="lectureName" th:value="${lectureName}" required th:maxlength="${nameMax}"></label>
+    <label><span th:text="|備考（任意。${noteMax} 文字まで。改行を使えます）|">備考（任意）</span>
+      <textarea name="note" rows="4" th:maxlength="${noteMax}" th:text="${note}"></textarea>
+    </label>
+    <!--/* 2 ページ目から戻ってきたときに、入力していた年度と属性 */-->
+    <input type="hidden" th:if="${!fiscalYear.isEmpty()}" name="fiscalYear" th:value="${fiscalYear}">
+    <th:block th:each="d : ${catalog.definitions()}">
+      <input type="hidden" th:name="${d.column()}" th:value="${values.get(d.attrNo())}"
+             th:if="${values.get(d.attrNo()) != null}">
+    </th:block>
+    <p class="note">次のページで年度と属性を入力します。登録は、次のページの「登録」を押したときに行います。</p>
+    <p><button type="submit">次へ →</button></p>
+  </form>
+</main>
+</body>
+</html>

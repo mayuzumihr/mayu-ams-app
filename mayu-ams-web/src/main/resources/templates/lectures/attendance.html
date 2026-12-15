@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(|出席 ${lecture.lectureName()}|)}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <!--/* 講義の詳細の実施日・時限の一覧は 1 か月ごとなので、この時限の月を出す */-->
+  <p><a th:href="@{/lectures/{code}(code=${lecture.lectureCode()},pm=${periodMonth})}" th:text="|← ${lecture.lectureName()}|">← 講義</a></p>
+  <h1 th:text="|出席 ${periodLabel}|">出席</h1>
+  <!--/* 講義の前後の時限（実施日・時限の順。日付をまたぐ）の画面へ。なければ灰色の押せないボタン（span.disabled。app.css の .pager .disabled）。
+       保存していない出席があれば、移る前にブラウザーが確かめる（attendance-changes.js） */-->
+  <nav class="pager period-pager" aria-label="前後の時限">
+    <a th:if="${previousPeriod != null}" rel="prev"
+       th:href="@{/lectures/{code}/periods/{date}/{no}(code=${lecture.lectureCode()},date=${previousPeriod.lectureDate()},no=${previousPeriod.periodNo()})}"
+       th:title="|${previousPeriod.lectureDate()} ${previousPeriod.periodNo()} 限|">← 前の時限</a>
+    <span class="disabled" aria-disabled="true" th:if="${previousPeriod == null}">← 前の時限</span>
+    <a th:if="${nextPeriod != null}" rel="next"
+       th:href="@{/lectures/{code}/periods/{date}/{no}(code=${lecture.lectureCode()},date=${nextPeriod.lectureDate()},no=${nextPeriod.periodNo()})}"
+       th:title="|${nextPeriod.lectureDate()} ${nextPeriod.periodNo()} 限|">次の時限 →</a>
+    <span class="disabled" aria-disabled="true" th:if="${nextPeriod == null}">次の時限 →</span>
+  </nav>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <!--/* 未入力の区分（t_tenants.unrecorded_status_code）が出席区分に登録されていないときの警告 */-->
+  <p class="error rejected" th:if="${unrecordedMissing}" th:text="${unrecordedMissing}">未入力の区分がありません</p>
+  <!--/* 時限のコピーをしなかった理由 */-->
+  <p class="error" th:if="${copyError}" th:text="${copyError}">エラー</p>
+
+  <!--/* 見るだけの講義（LectureGuard。権限レベル 4 の担当以外の講義、レベル 6 の担当の講義）：区分名の札だけを出し、フォーム・変更・削除は出さない */-->
+  <p class="note" th:unless="${editable}">この講義は参照のみです。出席の入力・変更はできません。</p>
+  <table class="edit-rows attendance-rows" th:unless="${editable}">
+    <thead><tr><th>学籍番号</th><th>氏名</th><th>出席区分</th></tr></thead>
+    <tbody>
+      <tr th:if="${rows.isEmpty()}"><td colspan="3">この時限の履修者はいません</td></tr>
+      <tr th:each="r : ${rows}">
+        <td th:text="${r.studentCode()}">学籍番号</td>
+        <td th:text="${r.studentName()}">氏名</td>
+        <td><span class="status-label" th:data-status="${r.statusCode()}" th:text="${statusNames.nameOf(r.statusCode())}">区分</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!--/* 保存のボタンとコピーのボタンは同じフォーム（コピーのボタンは formaction で …/copy に送る。画面の出席もいっしょに送る）。
+       変えた欄の色・数と、保存しないで離れるときの確認は attendance-changes.js（data-attendance-form のフォーム） */-->
+  <form method="post" data-attendance-form data-unit="名" th:if="${editable}" th:action="@{/lectures/{code}/periods/{date}/{no}(code=${lecture.lectureCode()},date=${lectureDate},no=${periodNo})}">
+    <p class="actions" th:unless="${rows.isEmpty()}">
+      <span class="note">全員を</span>
+      <button type="button" th:each="st : ${statuses}" th:data-status="${st.statusCode()}"
+              th:text="${st.statusName()}" class="set-all">区分</button>
+      <span class="note">にする（保存するまで反映されません。変えた欄は色が変わります）</span>
+    </p>
+
+    <!--/* 同じ日の別の時限にコピーして保存。画面の出席をこの時限に保存してから、コピー先にコピーする。
+         実施日はこの時限のものだけを使い、コピー先は時限の番号だけを送る。「すべての時限」「これ以降の時限」は、コピー先をサーバーが同じ日の時限から決める（scope）。
+         送る前に attendance.js がダイアログで確かめる */-->
+    <p class="note" th:if="${!rows.isEmpty() and sameDayPeriods.isEmpty()}"><strong>同じ日の別の時限にコピー</strong>：この日にはほかの時限がないため、コピーできません。</p>
+    <div class="copy-attendance add" th:unless="${sameDayPeriods.isEmpty() or rows.isEmpty()}"
+         th:data-source="${periodLabel}" th:data-source-no="${periodNo}">
+      <strong>同じ日の別の時限にコピー</strong>
+      <span class="note">この時限の出席を保存し、選んだ時限にもコピーして保存します（コピー先は上書き）：</span>
+      <label th:each="no : ${sameDayPeriods}">
+        <input type="checkbox" name="targets" th:value="${no}" th:data-no="${no}" th:data-label="|${no} 限|">
+        <span th:text="|${no} 限|">2 限</span>
+      </label>
+      <th:block th:with="copyUrl=@{/lectures/{code}/periods/{date}/{no}/copy(code=${lecture.lectureCode()},date=${lectureDate},no=${periodNo})}">
+        <button type="submit" class="copy-button secondary" th:formaction="${copyUrl}">選んだ時限にコピーして保存</button>
+        <button type="submit" class="copy-button secondary" name="scope" value="all" th:formaction="${copyUrl}">すべての時限にコピーして保存</button>
+        <button type="submit" class="copy-button secondary" name="scope" value="after" th:formaction="${copyUrl}" th:disabled="${!hasLaterPeriods}"
+                th:title="${hasLaterPeriods} ? null : 'この日には、この時限より後の時限がありません'">これ以降の時限にコピーして保存</button>
+      </th:block>
+    </div>
+
+    <!--/* 表の下と同じボタン。履修者が多いとき、下まで送らずに保存できるように上にも置く。右に、変えた人数を出す（attendance-changes.js） */-->
+    <p class="actions" th:unless="${rows.isEmpty()}">
+      <button type="submit">この出席を保存する</button>
+      <span class="count changed-count"></span>
+    </p>
+    <table class="edit-rows attendance-rows">
+      <thead><tr><th>学籍番号</th><th>氏名</th><th>出席区分</th></tr></thead>
+      <tbody>
+        <tr th:if="${rows.isEmpty()}"><td colspan="3">この時限の履修者はいません</td></tr>
+        <tr th:each="r : ${rows}">
+          <td th:text="${r.studentCode()}">学籍番号</td>
+          <td th:text="${r.studentName()}">氏名</td>
+          <td>
+            <!--/* span は、変えた欄の右上の赤い三角（app.css の .status-cell::after）を付けるためのもの（select には付けられない） */-->
+            <span class="status-cell">
+            <select th:name="|status_${r.studentCode()}|" class="status" th:data-original="${r.statusCode()}">
+              <option th:each="st : ${statuses}" th:value="${st.statusCode()}" th:text="${st.statusName()}"
+                      th:selected="${st.statusCode() == r.statusCode()}">区分</option>
+            </select>
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p th:unless="${rows.isEmpty()}"><button type="submit">この出席を保存する</button></p>
+  </form>
+
+  <th:block th:if="${editable}">
+  <h2>実施日・時限の変更</h2>
+  <!--/* 変更できなかった理由（時限の最大番号を超えた、すでにある）。時限の最大番号はサーバーで確かめる */-->
+  <p class="error" th:if="${periodError}" th:text="${periodError}">エラー</p>
+  <p class="note">入力した出席は、新しい日付・時限に移ります。</p>
+  <form method="post" class="add"
+        th:action="@{/lectures/{code}/periods/{date}/{no}/edit(code=${lecture.lectureCode()},date=${lectureDate},no=${periodNo})}">
+    <input type="date" name="newDate" th:value="${lectureDate}" required aria-label="実施日">
+    <input type="number" name="newPeriodNo" min="1" th:value="${periodNo}" required
+           aria-label="時限">
+    <button type="submit">変更</button>
+  </form>
+
+  <h2>削除</h2>
+  <form method="post" data-discards-attendance data-confirm-submit="この日付・時限を削除しますか？（入力した出席も削除されます）"
+        th:action="@{/lectures/{code}/periods/{date}/{no}/delete(code=${lecture.lectureCode()},date=${lectureDate},no=${periodNo})}">
+    <button type="submit" class="danger outline">この日付・時限を削除</button>
+  </form>
+  </th:block>
+</main>
+<script th:src="@{/js/confirm.js}"></script>
+<div th:replace="~{fragments/layout :: statusPalette(${statuses})}"></div>
+<script th:src="@{/js/attendance-changes.js}"></script>
+<script th:src="@{/js/status-colors.js}"></script>
+<script th:src="@{/js/attendance.js}"></script>
+</body>
+</html>

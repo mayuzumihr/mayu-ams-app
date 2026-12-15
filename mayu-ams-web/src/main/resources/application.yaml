@@ -1,0 +1,171 @@
+# ams: の下の並び：土台（db・login）→ 機能（csv・lectures）→ cookie。
+# ams: の下のブロックの名前には "-" を使わない（値の名前〈max-bytes など〉は Spring Boot の書き方に合わせて "-" でつなぐ）。
+# spring:・server: の下の名前は Spring Boot が決めたもので、変えられない
+spring:
+  application:
+    name: ams
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:mayu_ams_app}
+    username: ${DB_USER:mayu_ams_app}
+    password: ${DB_PASSWORD}
+    hikari:
+      # 1 つのインスタンスが持てる DB の接続の数（Hikari の既定と同じ 10 を、見えるように書く）。
+      # CSV の処理を同時にする数の天井は、この半分（ConnectionPoolStatus → CsvLimiter）。
+      # DB 側の上限（MySQL の max_connections。e2-micro の VM では 50）は、この値 × Cloud Run の --max-instances
+      # （.github/workflows/mayu-ams-web-deploy.yml。今は 3）より大きくする。
+      # Cloud SQL に移すときは、マシンの大きさごとの接続の上限も確かめる
+      maximum-pool-size: 10
+  servlet:
+    multipart:
+      # CSV ファイルのアップロード（講義・学生・ユーザー・出席）。ファイルの大きさと行の数の上限は ams.csv.upload で、
+      # アプリでチェックして画面にエラーを出す（CsvUploadLimits）。ここで超えると、画面を出せずに 413 になるので、大きめにしておく。
+      # 確認の画面の「登録」では、ファイルの文字を 1 つの欄で送る。
+      # max-file-size は ams.csv.upload の各対象の max-bytes のいちばん大きい値より大きく、max-request-size はその 3 倍以上にする。
+      # max-request-size を上げるときは、server.tomcat.max-http-form-post-size も同じ値以上にする
+      # （起動のときに CsvUploadLimitsCheck が確かめる）
+      max-file-size: 10MB
+      max-request-size: 11MB
+server:
+  # Cloud Run の前段が付ける X-Forwarded-Proto を使い、ID サービスの戻り先を https にする。
+  # native は、Tomcat が https かどうか（X-Forwarded-Proto）と接続元（X-Forwarded-For）だけを読み、ホスト名は Host ヘッダーのまま。
+  # framework にしない：リクエストに付いてきた Forwarded: host=… や X-Forwarded-Prefix をそのまま信じるので、
+  # だれでもリダイレクト先と ID サービスの戻り先を外のサイトにできる（Cloud Run は Forwarded ヘッダーを消さない。2026-11-17）
+  forward-headers-strategy: native
+  # 応答を gzip で圧縮する（ブラウザーが受け付けるときだけ。2026-11-26）。Cloud Run は圧縮しないので、アプリで行う。
+  # 出席の一覧は、数千のマスに同じ形がくり返されるので、数 MB の HTML が数十分の 1 になる。
+  # 種類は Spring Boot の既定（HTML・CSS・JavaScript・JSON・XML・テキスト）で、CSV（text/csv）は含めない
+  # （CSV は長さ〈Content-Length〉を付けずに、そのまま少しずつ送る。ams.csv.job.max-file-size）。CSRF のトークンはリクエストごとに形が変わる（Spring Security の既定）ので、
+  # 圧縮した長さからトークンを推測する攻撃（BREACH）は効かない
+  compression:
+    enabled: true
+  tomcat:
+    # 1 回のリクエストで受け付ける欄（パラメーター）の数（Tomcat の既定と同じ値を、見えるように書く）。
+    # 超えると、Tomcat が欄を受け付けない。出席の一覧が変えたマスだけを送るのは、この上限に当たらないため。
+    # 時限ごとの出席の画面は、履修者 1 人につき 1 つの欄を送るので、履修者の数より大きくしておく
+    max-parameter-count: 1000
+    # 1 回のリクエストで受け付けるフォームの欄の大きさの合計（Tomcat の maxPostSize。既定は 2MB）。
+    # multipart でも、ファイル以外の欄（確認の画面の「登録」で送り直すファイルの文字など）の合計にかかり、
+    # 超えるとアプリの処理に届く前に 500 になる（2026-12-04 に 00190 で起きた）。
+    # spring.servlet.multipart.max-request-size 以上にする（起動のときに CsvUploadLimitsCheck が確かめる）
+    max-http-form-post-size: 11MB
+    remoteip:
+      # native の既定では X-Forwarded-Host のホスト名も使うので、読むヘッダーの名前を空にして使わない
+      # （Cloud Run はこのヘッダーを上書きするが、それに頼らない）。ポートのヘッダー（X-Forwarded-Port）も同じく使わず、
+      # https なら 443、そうでなければ待ち受けているポートになる
+      host-header: ""
+      port-header: ""
+  servlet:
+    session:
+      # 操作がなければ 30 分でログインが切れる（ログインから 8 時間の上限は ams.login.max-duration）
+      timeout: 30m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+  error:
+    # エラーの詳細は画面にも JSON にも出さない（ログには出る）
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
+    include-binding-errors: never
+
+ams:
+  # ---- DB ----
+  db:
+    retry:
+      # 同時に書き込まれて DB が「やり直して」と返したとき（1020・1205・1213・主キーの重複）に、トランザクションごと試す回数（ConflictRetry）
+      max-attempts: 5
+
+  # ---- ログイン ----
+  login:
+    # ログインしてからこの時間がたつと、操作を続けていてもログインが切れる（LoginTimeLimitFilter）
+    max-duration: 8h
+    pending:
+      # ID サービスでのログインの途中の情報（state・nonce・PKCE）を、1 つのセッションに置ける数。
+      # 超えたら古いものから捨てる（PendingLoginRepository）
+      max-count: 5
+      # 途中の情報を作ってから使えるまでの時間。過ぎたら使えない（「ログインを完了できませんでした」）
+      max-age: 10m
+
+  # ---- CSV ----
+  csv:
+    job:
+      # 出席率リストの CSV、出席の一括ダウンロード・一括アップロード（確かめ・登録）の値（csvjob）。
+      # 同時にする数は、インスタンスごとに自動で決める（CsvAdmission）
+      # 処理にかけてよい時間。Cloud Run の制限時間（.github/workflows/mayu-ams-web-deploy.yml の --timeout。書かなければ既定の 300 秒）と同じにする。
+      # ワークフローで --timeout を変えるときは、同じ値を環境変数 AMS_CSV_JOB_TIMELIMIT でも渡して、ここを上書きする（DeployTimeLimitTest で確かめる）。
+      # 同時にする数を下げる目安（目標）は、この半分。時間内に終わらない見込みになったら途中でやめる
+      # （ダウンロードは CSV を作らず、アップロードは残りの講義を処理しない）
+      time-limit: 300s
+      # 結果を返すための余裕（ダウンロードは作り終えたファイルを送る時間、アップロードは結果の画面を返す時間）。
+      # 押してからの時間＋直近の 1 区切り（アップロードは直近の 1 講義）＋この値が time-limit を超えたら、途中でやめる
+      # （今は time-limit ÷ 30）。仮の値
+      send-margin: 10s
+      # ダウンロードの CSV（出席率リストの CSV・出席の一括ダウンロード）1 つの大きさの上限（2026-12-07）。
+      # 一括ダウンロードは行の数から見積もって作る前に、どれも作った一時ファイルの大きさで、送る前に確かめ、超えたら赤字で断る。
+      # CSV は長さ（Content-Length）を付けずに少しずつ（chunked）送るので、Cloud Run の 1 回の応答の上限（32 MiB）にはかからない
+      # （付けると上限にかかり、超えると 500 になる。2026-12-07 に 00198 で起きた）。
+      # 一時ファイルは Cloud Run ではメモリーの上にあるので、ワークフローの --memory（1Gi）より十分小さくする。仮の値
+      max-file-size: 256MB
+      chunk:
+        # 区切りの大きさ（ダウンロードだけ。アップロードは講義 1 つずつ処理するので使わない）。
+        # 区切りの行の数は、1 区切りの時間が target に近づくよう、min-rows〜1000 行で自動で決める
+        # 区切りの行の数のいちばん小さい値（最初の区切りもこの行の数）。仮の値
+        min-rows: 50
+        # 1 区切りの SQL の時間の目標（今は time-limit ÷ 600）。仮の値
+        target: 500ms
+
+    upload:
+      # CSV ファイルのアップロードの上限（CsvUploadLimits）。画面の説明・エラーの文も、この値から作る。
+      # 対象ごとに、1 つのファイルの大きさ（max-bytes）と行の数（max-rows。見出しを除く）を決める。
+      # 環境変数（AMS_CSV_UPLOAD_LECTURES_MAXBYTES・AMS_CSV_UPLOAD_ATTENDANCES_BULK_MAXROWS など）で上書きできる。
+      # 上げるときは、上の spring.servlet.multipart も確かめる（いちばん大きい max-bytes で比べる）
+      lectures:
+        # 講義（/lectures/upload）
+        max-bytes: 1MB
+        max-rows: 1000
+      students:
+        # 学生（/students/upload）
+        max-bytes: 1MB
+        max-rows: 1000
+      users:
+        # ユーザー（/users/upload）
+        max-bytes: 1MB
+        max-rows: 1000
+      attendances:
+        # 出席。1 行が小さく、1 つの講義の分をまとめて扱うため、行の数を多くする
+        # （5000 行で約 200 KB。2026-11-09 に 1000 から上げた）
+        lecture:
+          # 講義ごと（講義の詳細の画面からのアップロード）
+          max-bytes: 1MB
+          max-rows: 5000
+        bulk:
+          # 一括（ファイル操作の /bulk/attendances/upload。いくつもの講義の分を 1 つのファイルで扱う）。
+          # 処理の時間は ams.csv.job.time-limit でも制限される（時間内に終わらなければ、残りの講義は処理しない）
+          max-bytes: 1MB
+          max-rows: 5000
+      # チェックのエラー（「3 行目：…」）を画面に出す数。超えた分は件数だけを出す（CsvUpload。対象に共通）
+      max-errors-shown: 100
+
+  # ---- 講義 ----
+  lectures:
+    students:
+      # 履修者の追加（学籍番号のまとめて追加）で、一度に入れられる数
+      max-add: 500
+    instructors:
+      # 講義担当のまとめて追加（ユーザー ID）で、一度に入れられる数
+      max-add: 100
+      # 講義担当の検索（iq）で、一度に出す候補の数
+      max-search-results: 50
+
+  # ---- cookie ----
+  cookie:
+    tenant:
+      # 最後に開いたテナントのログイン画面の cookie（ams_tenant）の期限。
+      # /login（ログアウトのあとなど）を開くと、この cookie のテナントのログイン画面に移す。
+      # 過ぎると、/login はテナントを選ぶ案内の画面を出す（LoginController）
+      max-age: 365d
+    conditions:
+      # 条件の記憶（講義一覧・学生一覧・出席率リスト・出席の一括ダウンロードの「属性を記憶する」「期間を記憶する」）の cookie（ams_cond_…）の期限。
+      # 過ぎると、覚えた条件は消える（RememberedConditions）
+      max-age: 365d

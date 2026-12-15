@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('学生の登録')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{${listUrl}}">← 学生一覧</a></p>
+  <h1>学生の登録</h1>
+  <ol th:replace="~{fragments/layout :: steps('基本情報', '属性情報', 2)}"></ol>
+  <p class="error" th:if="${error}" th:text="${error}">エラー</p>
+
+  <dl class="props">
+    <dt>学籍番号</dt><dd th:text="${student.studentCode()}">学籍番号</dd>
+    <dt>氏名</dt><dd th:text="${student.fullName()}">氏名</dd>
+    <th:block th:if="${!student.fullNameKana().isEmpty()}">
+      <dt>フリガナ</dt><dd th:text="${student.fullNameKana()}">フリガナ</dd>
+    </th:block>
+    <th:block th:if="${student.note() != null}">
+      <dt>備考</dt><dd class="note-text" th:text="${student.note()}">備考</dd>
+    </th:block>
+    <!--/* 年度は属性ではないので、属性の欄とは分けて、ここに出す（欄は form 属性で下のフォームにつなぐ） */-->
+    <dt><label for="fiscalYear">年度（数字）</label></dt>
+    <dd><input type="number" id="fiscalYear" name="fiscalYear" form="new-student-form" th:value="${fiscalYear}" required th:min="${yearMin}" th:max="${yearMax}"></dd>
+  </dl>
+
+  <form method="post" id="new-student-form" class="form attribute-form" data-confirm-empty-attributes th:action="@{/students}">
+    <!--/* 1 ページ目の項目（登録のときに、もう一度チェックする） */-->
+    <input type="hidden" name="studentCode" th:value="${student.studentCode()}">
+    <input type="hidden" name="familyName" th:value="${student.familyName()}">
+    <input type="hidden" name="givenName" th:value="${student.givenName()}">
+    <input type="hidden" name="familyNameKana" th:value="${student.familyNameKana()}">
+    <input type="hidden" name="givenNameKana" th:value="${student.givenNameKana()}">
+    <!--/* 備考は改行を含むので、hidden の input ではなく、隠した textarea で持つ */-->
+    <textarea name="note" hidden th:text="${student.note()}"></textarea>
+
+    <fieldset class="borderless">
+      <legend>属性</legend>
+      <label th:each="d : ${catalog.definitions()}">
+        <span th:text="${d.attrName()}">属性</span>
+        <select th:name="${d.column()}" th:data-tree-level="${catalog.treeLevel(d)}">
+          <option value="">（なし）</option>
+          <option th:each="v : ${catalog.options(d)}" th:value="${v.valueCode()}" th:text="${v.valueName()}"
+                  th:data-parents="${catalog.treeLevel(d) != null ? catalog.parentsOf(v.valueCode()) : null}"
+                  th:selected="${v.valueCode() == values.get(d.attrNo())}">選択肢</option>
+        </select>
+      </label>
+    </fieldset>
+    <p class="actions">
+      <button type="submit" class="secondary outline" formnovalidate th:formaction="@{/students/new/back}">← 戻る</button>
+      <button type="submit">登録</button>
+    </p>
+  </form>
+</main>
+<script th:src="@{/js/attribute-tree.js}"></script>
+<script th:src="@{/js/confirm-attributes.js}"></script>
+</body>
+</html>

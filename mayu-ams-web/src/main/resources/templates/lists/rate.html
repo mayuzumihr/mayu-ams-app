@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${list.title()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{/lists}">← リスト作成</a></p>
+  <h1 th:text="${list.title()}">リスト</h1>
+  <!--/* 担当以外の講義を扱えない立場（一般教員）への「担当の講義の出席だけを数える」注意は、4 つのリストに共通なので、リストのメニューの画面（lists/index.html）に出す */-->
+  <div class="intro">
+    <p th:text="|${list.description()}のリストです。期間は実施日で絞ります。|">説明</p>
+    <p>出席区分ごとに時限の数を数えます（出席を入力していない時限は「未入力」）。授業時限数は、出席すべき時限に数える区分の時限の数の合計です（出席区分の設定による）。</p>
+    <p>「出席 (%)」などの「(%)」の列は授業時限数に対する割合で、出席すべき時限に数える区分だけに出します。</p>
+    <p>時限出席率は「出席として数える区分の時限の数の合計 ÷ 授業時限数」です（出席区分の設定による）。</p>
+  </div>
+
+  <!--/* 「作成」を押してから結果が出るまで、カーソルを待ちの形にする（data-busy。busy-cursor.js） */-->
+  <form method="get" th:action="@{/lists/{path}(path=${list.path()})}" class="filter" data-busy>
+    <label>キーワード
+      <input type="search" name="q" th:value="${q}" th:placeholder="${list.studentFirst() ? '学籍番号・氏名・フリガナ' : '講義コード・講義名'}">
+    </label>
+    <!--/* 立場が指定しなければならない属性（t_user_roles の required_attr_level_*）には「（必須）」を付ける */-->
+    <label th:each="d : ${catalog.definitions()}">
+      <span th:text="${d.attrName() + (#lists.contains(required, d.column()) ? '（必須）' : '')}">属性</span>
+      <select th:name="${d.column()}" th:data-tree-level="${catalog.treeLevel(d)}">
+        <option value="">すべて</option>
+        <option th:each="v : ${catalog.options(d)}" th:value="${v.valueCode()}" th:text="${v.valueName()}"
+                th:data-parents="${catalog.treeLevel(d) != null ? catalog.parentsOf(v.valueCode()) : null}"
+                th:selected="${v.valueCode() == selected[d.column()]}">選択肢</option>
+      </select>
+    </label>
+    <!--/* 期間は、属性の次の段に出す */-->
+    <span class="break"></span>
+    <label><span>期間（開始日）</span>
+      <input type="date" name="from" th:value="${from}">
+    </label>
+    <label><span>期間（終了日）</span>
+      <input type="date" name="to" th:value="${to}">
+    </label>
+    <!--/* チェックを入れて「作成」を押すと、属性・期間を cookie に覚え、メニューから開き直したときに欄に入れる（RememberedConditions）。
+         属性は学生の属性（①②）と講義の属性（③④）で分けて覚え、期間は 4 つのリストで共通 */-->
+    <label class="check"><input type="checkbox" name="remember_attrs" value="1" th:checked="${rememberAttrs}">属性を記憶する</label>
+    <label class="check"><input type="checkbox" name="remember_period" value="1" th:checked="${rememberPeriod}">期間を記憶する</label>
+    <!--/* 選んだ行数（初期値でなければ）は、「作成」し直しても変えない */-->
+    <input type="hidden" name="size" th:if="${sizeParam}" th:value="${sizeParam}">
+    <button type="submit" name="run" value="1">作成</button>
+    <a th:href="${sizeParam} ? @{/lists/{path}(path=${list.path()},clear=1,size=${sizeParam})} : @{/lists/{path}(path=${list.path()},clear=1)}">条件をクリア</a>
+  </form>
+
+  <p class="error" th:if="${error}" th:text="${error}">エラー</p>
+  <!--/* CSV を作れなかったとき（RateListController.csv が、この画面に戻す）。同じ人の CSV をほかの画面で作っていたとき（csvUserBusy）は、
+       その CSV が終わったら消す（data-csv-busy の URL に問い合わせる。csv-download.js）。次の CSV のダウンロードが始まったときも消す（data-csv-message） */-->
+  <p class="error" th:if="${csvError}" th:text="${csvError}"
+     th:data-csv-busy="${csvUserBusy} ? @{/csv/busy}" data-csv-message>前の CSV の処理が終わるまで…</p>
+
+  <!--/* 結果（件数・ページ送り・表）。前後のページを先に読んだときは、ここだけを入れ替える（page-prefetch.js） */-->
+  <div id="rate-result" th:if="${run}">
+    <!--/* 件数・CSV と、表の右上の 1 ページの行数（page-size.js） */-->
+    <div class="list-head">
+      <p class="count">
+        <span th:text="|${total} 件（${page} / ${pages} ページ）|">0 件</span>
+        <!--/* ダウンロードが始まるまで、作っているあいだのダイアログ（下の csv-dialog）を出す（data-csv-download。csv-download.js） */-->
+        <a th:if="${total > 0}" th:href="${csvUrl}" data-csv-download>CSV でダウンロード（全件）</a>
+      </p>
+      <label th:replace="~{fragments/layout :: pageSize}"></label>
+    </div>
+    <nav th:replace="~{fragments/layout :: pager}"></nav>
+
+    <!--/* 列が多いので、枠の中で横にスクロールする（app.css の .table-scroll）。
+         最初の 2 列（学籍番号・氏名か、講義コード・講義名）は、出席の一覧と同じく横にスクロールしても残す（table.rate-table の .fix） */-->
+    <!--/* 表の上の横のスクロールバー（下の .table-scroll と連動する。top-scrollbar.js。横にはみ出さないときは隠す） */-->
+    <div class="scroll-top" data-scroll-top hidden aria-hidden="true"><div></div></div>
+    <div class="table-scroll">
+    <table class="rate-table">
+      <thead>
+        <tr>
+          <!--/* 画面の表の見出し（RateListController.headings）。下の行の値と CSV も、この並びにする */-->
+          <th th:each="h, it : ${headings}" th:text="${h.name()}"
+              th:class="${h.number()} ? 'num' : (${it.index < 2} ? |fix fix-${it.index + 1}| : null)">見出し</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:if="${rows.isEmpty()}">
+          <td th:colspan="${columns}">該当するものはありません</td>
+        </tr>
+        <tr th:each="r : ${rows}">
+          <th:block th:if="${list.studentFirst()}" th:insert="~{:: student(${r}, true)}"></th:block>
+          <th:block th:unless="${list.studentFirst()}" th:insert="~{:: lecture(${r}, true)}"></th:block>
+          <td th:each="d : ${catalog.definitions()}" th:text="${catalog.valueName(r.attr(d.attrNo()))}">属性</td>
+          <td th:if="${list.countsStudents()}" class="num" th:text="${r.students()}">0</td>
+          <th:block th:if="${list.pairs() and list.studentFirst()}" th:insert="~{:: lecture(${r}, false)}"></th:block>
+          <th:block th:if="${list.pairs() and !list.studentFirst()}" th:insert="~{:: student(${r}, false)}"></th:block>
+          <td class="num" th:text="${r.required()}">0</td>
+          <!--/* 未入力の区分の数と % は、0 以外なら赤字・太字（unrecorded） */-->
+          <td class="num" th:each="c, it : ${r.counts()}" th:text="${c}"
+              th:classappend="${statuses[it.index].unrecorded() and c > 0} ? 'unrecorded'">0</td>
+          <td class="num" th:each="st, it : ${statuses}" th:if="${st.countsAsRequired()}" th:text="${r.statusPercent(it.index)}"
+              th:classappend="${st.unrecorded() and r.statusRate(it.index) != null and r.statusRate(it.index) > 0} ? 'unrecorded'">－</td>
+          <td class="num" th:text="${r.ratePercent()}">－</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <nav th:replace="~{fragments/layout :: pager}"></nav>
+  </div>
+
+  <!--/* CSV を作っているあいだのダイアログ（csv-download.js が開く・閉じる）。進み具合は data-progress-url に 3 秒ごとに問い合わせ、
+       それが画面が開いている知らせにもなる（途切れて 15 秒たつと、サーバーが CSV をやめる。CsvWatch）。
+       「キャンセル」は下のフォームを送る（CSRF のトークンは th:action で入る）。結果を入れ替えても残すよう、rate-result の外に置く */-->
+  <dialog id="csv-dialog" th:if="${run}" th:data-progress-url="@{/csv/progress}" aria-labelledby="csv-dialog-title">
+    <article>
+      <h2 id="csv-dialog-title">CSV を作成しています</h2>
+      <p data-csv-status>件数を数えています…</p>
+      <progress data-csv-bar></progress>
+      <!--/* 押してからの秒数（右端に出す。app.css の .csv-elapsed） */-->
+      <p class="note csv-elapsed"><span data-csv-elapsed>0</span> 秒</p>
+      <form method="post" th:action="@{/csv/cancel}" data-csv-cancel>
+        <input type="hidden" name="dl" value="">
+        <footer><button type="submit" class="secondary outline">キャンセル</button></footer>
+      </form>
+    </article>
+  </dialog>
+
+  <!--/* 行の中の学生・講義の欄（学籍番号・講義コードは詳細の画面へのリンク）。fix が true なら、横にスクロールしても残す最初の 2 列。
+       残す列は幅を決めているので、長い名前は「…」で切り、マウスを重ねると全部を出す（title） */-->
+  <th:block th:if="false">
+    <th:block th:fragment="student(r, fix)"><td th:class="${fix} ? 'fix fix-1'"><a th:href="@{/students/{code}(code=${r.studentCode()})}" th:text="${r.studentCode()}">学籍番号</a></td><td th:class="${fix} ? 'fix fix-2'" th:title="${fix} ? ${r.studentName()}" th:text="${r.studentName()}">氏名</td></th:block>
+    <th:block th:fragment="lecture(r, fix)"><td th:class="${fix} ? 'fix fix-1'"><a th:href="@{/lectures/{code}(code=${r.lectureCode()})}" th:text="${r.lectureCode()}">講義コード</a></td><td th:class="${fix} ? 'fix fix-2'" th:title="${fix} ? ${r.lectureName()}" th:text="${r.lectureName()}">講義名</td></th:block>
+  </th:block>
+</main>
+<script th:src="@{/js/attribute-tree.js}"></script>
+<script th:src="@{/js/busy-cursor.js}"></script>
+<script th:src="@{/js/csv-download.js}"></script>
+<!--/* 結果の前後のページを先に読んでおき、「← 前へ」「次へ →」ですぐ出す */-->
+<script th:if="${run}" th:src="@{/js/page-prefetch.js}"></script>
+<script th:if="${run}" th:src="@{/js/page-size.js}"></script>
+<script th:if="${run}" th:src="@{/js/top-scrollbar.js}"></script>
+</body>
+</html>

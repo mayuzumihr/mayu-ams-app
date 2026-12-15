@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${kind.title()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <!--/* 出席の一括ダウンロード【講義ごと】【学生ごと】（BulkDownloadController。違いは BulkDownload の値）。条件は出席率リストの講義別・学生別と同じ欄。「件数を数える」で件数と CSV のリンクを出す */-->
+  <p><a th:href="@{/bulk}">← ファイル操作</a></p>
+  <h1 th:text="${kind.title()}">出席の一括ダウンロード</h1>
+  <div class="intro">
+    <p th:text="${kind.intro()}">説明</p>
+    <p th:if="${ownOnly}" th:text="${kind.ownOnlyNote()}">担当の講義だけ</p>
+  </div>
+
+  <!--/* 「件数を数える」を押してから結果が出るまで、カーソルを待ちの形にする（data-busy。busy-cursor.js） */-->
+  <form method="get" th:action="@{${kind.path()}}" class="filter" data-busy>
+    <label>キーワード
+      <input type="search" name="q" th:value="${q}" th:placeholder="${kind.keywordPlaceholder()}">
+    </label>
+    <!--/* 役割の「一括ダウンロード【講義ごと】／【学生ごと】の属性レベル」で必ず選ぶ属性には「（必須）」を付ける */-->
+    <label th:each="d : ${catalog.definitions()}">
+      <span th:text="${d.attrName() + (#lists.contains(required, d.column()) ? '（必須）' : '')}">属性</span>
+      <select th:name="${d.column()}" th:data-tree-level="${catalog.treeLevel(d)}">
+        <option value="">すべて</option>
+        <option th:each="v : ${catalog.options(d)}" th:value="${v.valueCode()}" th:text="${v.valueName()}"
+                th:data-parents="${catalog.treeLevel(d) != null ? catalog.parentsOf(v.valueCode()) : null}"
+                th:selected="${v.valueCode() == selected[d.column()]}">選択肢</option>
+      </select>
+    </label>
+    <span class="break"></span>
+    <label><span>期間（開始日）</span>
+      <input type="date" name="from" th:value="${from}">
+    </label>
+    <label><span>期間（終了日）</span>
+      <input type="date" name="to" th:value="${to}">
+    </label>
+    <!--/* チェックを入れて「件数を数える」を押すと、属性・期間を cookie に覚え、メニューから開き直したときに欄に入れる（RememberedConditions。出席率リストと同じ。講義ごとと学生ごとは別に覚える） */-->
+    <label class="check"><input type="checkbox" name="remember_attrs" value="1" th:checked="${rememberAttrs}">属性を記憶する</label>
+    <label class="check"><input type="checkbox" name="remember_period" value="1" th:checked="${rememberPeriod}">期間を記憶する</label>
+    <button type="submit" name="run" value="1">件数を数える</button>
+    <a th:href="@{${kind.path()}(clear=1)}">条件をクリア</a>
+  </form>
+
+  <p class="error" th:if="${error}" th:text="${error}">エラー</p>
+  <!--/* CSV を作れなかったとき（BulkDownloadController.csv が、この画面に戻す）。同じ人のほかの処理が動いていたとき（csvUserBusy）は、
+       その処理が終わったら消す（data-csv-busy の URL に問い合わせる。csv-download.js） */-->
+  <p class="error" th:if="${csvError}" th:text="${csvError}"
+     th:data-csv-busy="${csvUserBusy} ? @{/csv/busy}" data-csv-message>前の CSV の処理が終わるまで…</p>
+
+  <th:block th:if="${run}">
+    <p class="count" th:text="|${total} 行（${groups}）|">0 行</p>
+    <p class="links"><a th:if="${total > 0}" th:href="${csvUrl}" data-csv-download>CSV でダウンロード</a></p>
+  </th:block>
+
+  <!--/* CSV を作っているあいだのダイアログ（出席率リストと同じ。csv-download.js が開く・閉じる） */-->
+  <dialog id="csv-dialog" th:if="${run}" th:data-progress-url="@{/csv/progress}" aria-labelledby="csv-dialog-title">
+    <article>
+      <h2 id="csv-dialog-title">CSV を作成しています</h2>
+      <p data-csv-status>件数を数えています…</p>
+      <progress data-csv-bar></progress>
+      <p class="note csv-elapsed"><span data-csv-elapsed>0</span> 秒</p>
+      <form method="post" th:action="@{/csv/cancel}" data-csv-cancel>
+        <input type="hidden" name="dl" value="">
+        <footer><button type="submit" class="secondary outline">キャンセル</button></footer>
+      </form>
+    </article>
+  </dialog>
+</main>
+<script th:src="@{/js/attribute-tree.js}"></script>
+<script th:src="@{/js/busy-cursor.js}"></script>
+<script th:src="@{/js/csv-download.js}"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(|出席の一覧 ${lecture.lectureName()}|)}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <p><a th:href="@{/lectures/{code}(code=${lecture.lectureCode()})}" th:text="|← ${lecture.lectureName()}|">← 講義</a></p>
+  <h1 th:text="|出席の一覧 ${lecture.lectureName()}|">出席の一覧</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <!--/* 未入力の区分（t_tenants.unrecorded_status_code）が出席区分に登録されていないときの警告 */-->
+  <p class="error rejected" th:if="${unrecordedMissing}" th:text="${unrecordedMissing}">未入力の区分がありません</p>
+
+  <!--/* 期間（出席率リスト・ファイル操作と同じ欄）で実施日・時限の列を絞る。何も入れなければ、すべての月を出す。
+       run は条件の欄から送ったことの印（記憶の判定に使う。RememberedConditions） */-->
+  <form method="get" th:action="@{/lectures/{code}/attendances(code=${lecture.lectureCode()})}" class="filter"
+        th:if="${hasPeriods}">
+    <label><span>期間（開始日）</span>
+      <input type="date" name="from" th:value="${from}">
+    </label>
+    <label><span>期間（終了日）</span>
+      <input type="date" name="to" th:value="${to}">
+    </label>
+    <label class="check"><input type="checkbox" name="remember_period" value="1" th:checked="${rememberPeriod}">期間を記憶する</label>
+    <button type="submit" name="run" value="1">絞り込む</button>
+    <a th:href="@{/lectures/{code}/attendances(code=${lecture.lectureCode()},clear=1)}">条件をクリア</a>
+  </form>
+  <p class="error" th:if="${error}" th:text="${error}">エラー</p>
+
+  <p class="note" th:unless="${hasPeriods}">実施日・時限がまだありません。<a th:href="@{/lectures/{code}(code=${lecture.lectureCode()})}">講義の画面</a>で追加してください。</p>
+  <p class="note" th:if="${hasPeriods and error == null and periods.isEmpty()}">条件に合う実施日・時限がありません。</p>
+  <p class="note" th:if="${!periods.isEmpty() and students.isEmpty()}">履修者はいません。</p>
+
+  <!--/* マスの区分の選択・変えたマスの色と数・変えたマスだけを送ること・保存しないで離れるときの確認・月の表の読み込みは attendance-grid.js（data-grid-form のフォーム） */-->
+  <form method="post" id="attendance-grid" data-grid-form
+        th:unless="${periods.isEmpty() or students.isEmpty()}"
+        th:action="@{${formAction}}">
+    <!--/* 見るだけの講義（editable が false。LectureGuard）：保存のボタン・一括・コピーを出さず、マスは区分名の札だけ。
+         フォームと区分のメニューは残す（attendance-grid.js が月の表を読み込むのに使う。押せるマスがないので、メニューは開かない） */-->
+    <div class="intro" th:unless="${editable}">
+      <p>この講義は参照のみです。出席の入力・変更はできません。</p>
+      <p>表は 1 か月ごとに分かれていて、2 か月目からは、スクロールで近づいたときに読み込みます。</p>
+      <p>出席率は、その月の時限だけで数えたもの（月。期間を入れたときは、期間の中の時限だけ）と、講義のすべての時限で数えたもの（全体）の 2 つです。</p>
+    </div>
+    <div class="intro" th:if="${editable}">
+      <p>マスを押して出席区分を選び、「出席を保存する」で登録します。変えたマスは色が変わります。</p>
+      <p>見出しの「一括」は、その日付・時限の全員を同じ区分にします。その下の「&lt;-&gt;」は同じ日のほかのすべての時限に、「--&gt;」は同じ日のこれ以降の時限に、その時限の出席を写します。どちらも画面の選択が変わるだけで、「出席を保存する」を押すまで保存されません。</p>
+      <p>表は 1 か月ごとに分かれていて、2 か月目からは、スクロールで近づいたときに読み込みます。「出席を保存する」は、どれを押しても、すべての月の変えたマスを保存します。</p>
+      <p>出席率は、その月の時限だけで数えたもの（月。期間を入れたときは、期間の中の時限だけ）と、講義のすべての時限で数えたもの（全体）の 2 つです。どちらも保存してある出席で数えるので、マスを変えても、保存するまで変わりません。</p>
+    </div>
+    <!--/* 変えたマスの欄（a_実施日_時限_学籍番号）は、送るときに attendance-grid.js がここに入れる */-->
+    <div hidden data-grid-changes></div>
+    <!--/* 表は 1 か月ごとに分ける（AttendanceGridController.groupByMonth）。どの月の表にも履修者全員の行を出す。
+         月ごとに、表の上に保存のボタンの段を置き、最後の月の表の下にもう 1 段置く（いちばん上・月と月のあいだ・最後の月の下）。
+         フォームは 1 つなので、どの保存のボタンも、すべての月の変えたマスを送る。
+         月のリンク（「10 月」など。2026-11-26 に「10 月へ移動」から変えた）は、その月の表の上の保存のボタンの段（id）へ移る（ボタンが見えるように）。
+         最初の月の表は、ここに入れる。ほかの月の枠（data-src）は、スクロールで近づいたときに attendance-grid.js が表を受け取って入れる。
+         data-rows（履修者の数）は、読み込む前の枠の高さの見込みに使う */-->
+    <th:block th:each="m, ms : ${months}">
+    <!--/* 月の表の上の保存のボタンの段。右に、変えた件数（attendance-grid.js）と、ページにあるすべての月の表へ移るリンク（月が 1 つでも出す） */-->
+    <p th:id="${m.anchor()}" class="actions">
+      <th:block th:if="${editable}"><button type="submit">出席を保存する</button>
+      <span class="count changed-count"></span></th:block>
+      <span class="month-jump">
+        <a th:each="j : ${months}" th:href="|#${j.anchor()}|" th:text="${j.shortLabel()}"
+           th:title="|${j.label()} の表へ移動|">10 月</a>
+      </span>
+    </p>
+    <h2 class="grid-month" th:text="${m.label()}">2026 年 10 月</h2>
+    <div class="grid-scroll" th:data-rows="${students.size()}"
+         th:data-src="@{${monthSrc[m.anchor()]}}"
+         th:data-state="${ms.first} ? 'loaded'">
+      <th:block th:if="${ms.first}"><th:block th:replace="~{lectures/attendances-month :: table}"></th:block></th:block>
+      <p class="grid-loading" th:unless="${ms.first}">スクロールで近づくと、この月の表を読み込みます。</p>
+    </div>
+    </th:block>
+    <!--/* 最後の月の表の下の保存のボタンの段（上の段と同じ中身） */-->
+    <p class="actions">
+      <th:block th:if="${editable}"><button type="submit">出席を保存する</button>
+      <span class="count changed-count"></span></th:block>
+      <span class="month-jump">
+        <a th:each="j : ${months}" th:href="|#${j.anchor()}|" th:text="${j.shortLabel()}"
+           th:title="|${j.label()} の表へ移動|">10 月</a>
+      </span>
+    </p>
+  </form>
+</main>
+<!--/* マスを押したときに出す、出席区分を選ぶメニュー（1 つだけ。attendance-grid.js がマスの近くに出す。色は status-colors.js） */-->
+<div id="status-menu" class="status-menu" role="menu" aria-label="出席区分" hidden
+     th:unless="${periods.isEmpty() or students.isEmpty()}">
+  <button type="button" role="menuitemradio" th:each="st : ${statuses}" th:data-status="${st.statusCode()}"
+          th:text="${st.statusName()}">区分</button>
+</div>
+<div th:replace="~{fragments/layout :: statusPalette(${statuses})}"></div>
+<script th:src="@{/js/status-colors.js}"></script>
+<script th:src="@{/js/attendance-grid.js}"></script>
+</body>
+</html>

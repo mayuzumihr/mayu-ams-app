@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${screen.title()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <!--/* 出席の一括アップロードの結果。登録しなかった講義の行は、CSV でダウンロードできる（中身はこの画面の hidden の欄で持ち、送り返す） */-->
+  <!--/* 理由の日本語でふくらむので、送り返すフォームは multipart にする（ふつうのフォームは Tomcat の 2 MB の上限。2026-12-04） */-->
+  <p><a th:href="@{${screen.resultBackUrl()}}" th:text="${screen.resultBackLabel()}">← 出席の一括アップロード</a></p>
+  <h1 th:text="|${screen.title()}の結果|">出席の一括アップロードの結果</h1>
+  <p class="message" th:text="|${saved} 件の講義の出席を登録しました。|">登録しました</p>
+  <p class="error" th:if="${outcome.stopped()}">時間がかかりすぎるため、途中でやめました。登録し終えた講義は登録済みです。残りの講義（未処理）は登録していません。</p>
+  <p class="error" th:if="${notSaved > 0}" th:text="|${notSaved} 件の講義は登録していません（下の表の理由）。|">登録しなかった講義</p>
+
+  <form method="post" enctype="multipart/form-data" th:action="@{|${screen.basePath()}/errors|}" th:unless="${errorCsv.isEmpty()}">
+    <input type="hidden" name="errors" th:value="${errorCsv}">
+    <p class="actions"><button type="submit" class="secondary outline">エラーの行をダウンロード（CSV）</button></p>
+    <p class="note">登録しなかった講義のすべての行に、最後の列「エラーの理由」を付けたファイルです。直して、そのままアップロードできます。この画面を閉じると、もうダウンロードできません。</p>
+  </form>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>講義コード</th><th>講義名</th><th>結果</th><th class="num">行</th><th class="num">追加した実施日・時限</th><th class="num">変わった出席</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr th:each="l : ${outcome.lectures()}">
+        <td th:text="${l.lectureCode().isEmpty()} ? '（講義コードなし）' : ${l.lectureCode()}">講義コード</td>
+        <td th:text="${l.lectureName()}">講義名</td>
+        <td th:switch="${l.status().name()}" th:classappend="${l.status().name() == 'SAVED'} ? '' : 'error'">
+          <span th:case="'SAVED'">登録完了</span>
+          <span th:case="'UNPROCESSED'">未処理</span>
+          <span th:case="*">登録未完了</span>
+        </td>
+        <td class="num" th:text="${l.rows().size()}">0</td>
+        <td class="num" th:text="${l.status().name() == 'SAVED'} ? ${l.newPeriods()} : ''">0</td>
+        <td class="num" th:text="${l.status().name() == 'SAVED'} ? ${l.changed()} : ''">0</td>
+        <td>
+          <ul class="errors" th:unless="${l.messages().isEmpty()}">
+            <li th:each="m : ${l.messages()}" th:text="${m}">理由</li>
+          </ul>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</main>
+</body>
+</html>

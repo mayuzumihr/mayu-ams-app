@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('出席区分')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <h1>出席区分</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <!--/* 保存しなかったときの理由（赤字）。attendance-statuses.js も、外せないチェックを外そうとしたときにここへ出す */-->
+  <p class="error rejected" data-status-error th:text="${error}" th:hidden="${error == null}" aria-live="polite">エラー</p>
+  <!--/* 未入力の区分（t_tenants.unrecorded_status_code）が登録されていないとき。時限の追加などは止まっている */-->
+  <p class="error rejected" th:if="${unrecordedMissing}" th:text="${unrecordedMissing}">未入力の区分がありません</p>
+  <div class="intro">
+    <p>出席率は「出席として数える」区分の数 ÷「出席すべき時限に数える」区分の数で計算します。</p>
+    <p>「欠席として数える」「遅刻として数える」「早退として数える」「未入力として数える」は、出席率の計算には使いません。時限の数を分けて数えるためのものです。</p>
+    <p>「出席として数える」と「欠席として数える」、「遅刻として数える」と「早退として数える」は、どちらか一方にだけチェックを入れられます。</p>
+    <p>未入力（<span th:text="${unrecorded}">000</span>）は出席の初期値なので削除できません。「未入力として数える」も外せません。出席で使っている区分も削除できません。</p>
+  </div>
+
+  <!--/* 狭い画面では、枠の中で横にスクロールする（app.css の .table-scroll） */-->
+  <div class="table-scroll">
+  <table class="edit-rows wrap-head">
+    <thead>
+      <tr><th>コード</th><th>出席区分名</th><th class="status-flag">出席すべき時限に数える</th><th class="status-flag">出席として数える</th><th class="status-flag">欠席として数える</th><th class="status-flag">遅刻として数える</th><th class="status-flag">早退として数える</th><th class="status-flag">未入力として数える</th><th>表示色</th><th>表示順</th><th>使用数</th><th></th>
+        <th class="bulk-delete" th:if="${!statuses.isEmpty()}">
+          <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
+          <label class="select-all"><input type="checkbox" data-select-all="delete-statuses"> すべて選ぶ</label>
+          <form id="delete-statuses" method="post" data-bulk-delete data-confirm="選んだ {n} 件の出席区分を削除しますか？"
+                th:action="@{/settings/attendance-statuses/selected/delete}">
+            <button type="submit" class="danger outline">削除</button>
+          </form>
+        </th></tr>
+    </thead>
+    <tbody>
+      <tr th:if="${statuses.isEmpty()}"><td colspan="12">まだ登録されていません</td></tr>
+      <tr th:each="st : ${statuses}">
+        <td th:text="${st.statusCode()}">コード</td>
+        <td><input name="statusName" th:value="${st.statusName()}" th:form="|f-${st.statusCode()}|" required
+                   maxlength="20" aria-label="出席区分名"></td>
+        <td class="status-flag"><input type="checkbox" name="countsAsRequired" value="true" th:checked="${st.flags().countsAsRequired()}"
+                   th:form="|f-${st.statusCode()}|" aria-label="出席すべき時限に数える"></td>
+        <td class="status-flag"><input type="checkbox" name="countsAsAttended" value="true" data-exclusive="attended-absent" th:checked="${st.flags().countsAsAttended()}"
+                   th:form="|f-${st.statusCode()}|" aria-label="出席として数える"></td>
+        <td class="status-flag"><input type="checkbox" name="countsAsAbsent" value="true" data-exclusive="attended-absent" th:checked="${st.flags().countsAsAbsent()}"
+                   th:form="|f-${st.statusCode()}|" aria-label="欠席として数える"></td>
+        <td class="status-flag"><input type="checkbox" name="countsAsLate" value="true" data-exclusive="late-early" th:checked="${st.flags().countsAsLate()}"
+                   th:form="|f-${st.statusCode()}|" aria-label="遅刻として数える"></td>
+        <td class="status-flag"><input type="checkbox" name="countsAsEarly" value="true" data-exclusive="late-early" th:checked="${st.flags().countsAsEarly()}"
+                   th:form="|f-${st.statusCode()}|" aria-label="早退として数える"></td>
+        <!--/* 未入力の区分（テナントの設定）は「未入力として数える」を外せない：押せるが、attendance-statuses.js がチェックを戻して理由を出す。
+               サーバーも外して送られたら保存しない（AttendanceStatusController.update） */-->
+        <td class="status-flag"><input type="checkbox" name="countsAsUnrecorded" value="true"
+                   th:checked="${st.flags().countsAsUnrecorded() or st.statusCode() == unrecorded}"
+                   th:attr="data-locked=${st.statusCode() == unrecorded} ? ${unrecordedLocked}"
+                   th:title="${st.statusCode() == unrecorded} ? ${unrecordedLocked}"
+                   th:form="|f-${st.statusCode()}|" aria-label="未入力として数える"></td>
+        <!--/* 表示色：色の欄・「色なし」・見本の札（札の色は status-colors.js が色の欄の値から付ける。style 属性は CSP で使えない） */-->
+        <td><span class="status-color" data-status-color>
+          <input type="color" name="displayColor" list="status-colors" th:form="|f-${st.statusCode()}|" aria-label="表示色"
+                 th:value="${st.displayColor() != null ? #strings.toLowerCase(st.displayColor()) : '#ffffff'}">
+          <label class="check"><input type="checkbox" name="noColor" value="true" th:form="|f-${st.statusCode()}|"
+                 th:checked="${st.displayColor() == null}"> 色なし</label>
+          <span class="status-chip" th:text="${st.statusName()}">出席</span>
+        </span></td>
+        <td><input type="number" name="displayOrder" th:value="${st.displayOrder()}" th:form="|f-${st.statusCode()}|"
+                   min="0" max="255" required aria-label="表示順"></td>
+        <td th:text="${st.used()}">使用数</td>
+        <td>
+          <form method="post" th:id="|f-${st.statusCode()}|"
+                th:action="@{/settings/attendance-statuses/{code}(code=${st.statusCode()})}">
+            <button type="submit">変更</button>
+          </form>
+        </td>
+        <!--/* 未入力と、出席で使っている区分は削除できないので、チェックボックスを出さない */-->
+        <td class="bulk-delete">
+          <input type="checkbox" name="statusCodes" form="delete-statuses"
+                 th:if="${st.statusCode() != unrecorded and st.used() == 0}"
+                 th:value="${st.statusCode()}" th:aria-label="|${st.statusCode()} を削除する|">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>出席区分を追加</h2>
+  <form method="post" class="filter" th:action="@{/settings/attendance-statuses}">
+    <label>コード（半角英数字と - _ の 3 文字） <input name="statusCode" required maxlength="3" size="5"></label>
+    <label>出席区分名 <input name="statusName" required maxlength="20"></label>
+    <label class="check"><input type="checkbox" name="countsAsRequired" value="true"> 出席すべき時限に数える</label>
+    <label class="check"><input type="checkbox" name="countsAsAttended" value="true" data-exclusive="attended-absent"> 出席として数える</label>
+    <label class="check"><input type="checkbox" name="countsAsAbsent" value="true" data-exclusive="attended-absent"> 欠席として数える</label>
+    <label class="check"><input type="checkbox" name="countsAsLate" value="true" data-exclusive="late-early"> 遅刻として数える</label>
+    <label class="check"><input type="checkbox" name="countsAsEarly" value="true" data-exclusive="late-early"> 早退として数える</label>
+    <label class="check"><input type="checkbox" name="countsAsUnrecorded" value="true"> 未入力として数える</label>
+    <div class="field">表示色
+      <span class="status-color" data-status-color>
+        <input type="color" name="displayColor" list="status-colors" value="#ffffff" aria-label="表示色">
+        <label class="check"><input type="checkbox" name="noColor" value="true" checked> 色なし</label>
+      </span>
+    </div>
+    <label>表示順 <input type="number" name="displayOrder" min="0" max="255" required value="0"></label>
+    <button type="submit">追加</button>
+  </form>
+  <!--/* 色の欄のパレットに出す見本の色（StatusColors.PALETTE） */-->
+  <datalist id="status-colors">
+    <option th:each="c : ${palette}" th:value="${#strings.toLowerCase(c)}"></option>
+  </datalist>
+</main>
+<script th:src="@{/js/bulk-delete.js}"></script>
+<script th:src="@{/js/status-colors.js}"></script>
+<script th:src="@{/js/attendance-statuses.js}"></script>
+</body>
+</html>

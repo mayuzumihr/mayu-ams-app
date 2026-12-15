@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ログイン')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="login">
+  <h1>ログイン</h1>
+  <!--/* ログインが切れたあとの画面から送ったフォームを戻したとき（?expired=1。StaleFormAccessDeniedHandler） */-->
+  <p class="error" th:if="${expired}">ログインが切れたため、前の画面の操作は行われませんでした。もう一度ログインしてください。</p>
+  <!--/* ID サービスでのログインを完了できなかったとき（?failed=1。LoginFailureHandler。登録されていないアカウントは、別の「利用できません」の画面） */-->
+  <p class="error" th:if="${failed}">ログインを完了できませんでした。もう一度ログインしてください。</p>
+  <p>所属する学校・組織のログイン画面の URL から、アクセスしてください。</p>
+  <p class="note">URL が分からない場合は、システムの管理者に問い合わせてください。</p>
+</main>
+</body>
+</html>

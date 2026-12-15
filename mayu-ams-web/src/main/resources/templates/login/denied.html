@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('利用できません')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="login">
+  <h1>このアカウントでは利用できません</h1>
+  <p th:if="${account}">ログインしたアカウント：<strong th:text="${account}">アカウント</strong></p>
+  <p>このアカウントは、出席管理システムに登録されていません。利用が必要な場合は、システムの管理者に連絡してください。</p>
+  <p><a th:href="@{/login}">ログイン画面に戻る</a>（別のアカウントを選び直せます）</p>
+</main>
+</body>
+</html>

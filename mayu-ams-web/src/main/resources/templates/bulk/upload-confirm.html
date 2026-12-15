@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${screen.title()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <!--/* 出席の一括アップロードの 2 ページ目（内容の確認）。「登録」で、エラーのない講義だけを登録する */-->
+  <!--/* ファイルの文字を送り直すので multipart にする（ふつうのフォームは Tomcat の 2 MB の上限で、超えると CSRF の欄ごと捨てられる。2026-12-04） */-->
+  <p><a th:href="@{${screen.basePath()}}">← ファイルの選択</a></p>
+  <h1 th:text="${screen.title()}">出席の一括アップロード</h1>
+  <ol th:replace="~{fragments/layout :: steps('ファイルの選択', '内容の確認', 2)}"></ol>
+  <div class="intro">
+    <p th:text="|ファイルには ${outcome.lectures().size()} 件の講義の行があります。登録できる講義は ${ready} 件、エラーのため登録しない講義は ${notReady} 件です。まだ登録していません。|">講義の数</p>
+    <p th:if="${notReady > 0}">エラーのある講義は、「登録」を押しても登録しません。直したファイルは、結果の画面から「エラーの行」の CSV としてダウンロードできます。</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" th:action="@{|${screen.basePath()}/register|}" th:if="${ready > 0}">
+    <input type="hidden" name="csv" th:value="${csv}">
+    <p class="actions">
+      <button type="submit" th:text="|エラーのない ${ready} 件の講義を登録|">登録</button>
+    </p>
+  </form>
+  <p class="error" th:if="${ready == 0}">登録できる講義がありません。ファイルを直して、もう一度アップロードしてください。</p>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>講義コード</th><th>講義名</th><th>結果</th><th class="num">行</th><th class="num">追加する実施日・時限</th><th>エラー</th></tr></thead>
+    <tbody>
+      <tr th:each="l : ${outcome.lectures()}">
+        <td th:text="${l.lectureCode().isEmpty()} ? '（講義コードなし）' : ${l.lectureCode()}">講義コード</td>
+        <td th:text="${l.lectureName()}">講義名</td>
+        <td th:text="${l.status().name() == 'READY'} ? '登録する' : '登録しない'" th:classappend="${l.status().name() == 'READY'} ? '' : 'error'">結果</td>
+        <td class="num" th:text="${l.rows().size()}">0</td>
+        <td class="num" th:text="${l.newPeriods()}">0</td>
+        <td>
+          <ul class="errors" th:unless="${l.messages().isEmpty()}">
+            <li th:each="m : ${l.messages()}" th:text="${m}">エラー</li>
+          </ul>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</main>
+</body>
+</html>
