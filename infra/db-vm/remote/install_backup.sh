@@ -7,7 +7,9 @@ set -euo pipefail
 
 log() { printf '\n--> %s\n' "$*"; }
 
-command -v gcloud >/dev/null || { echo "VM に gcloud がありません（Debian の GCE イメージには入っているはず）" >&2; exit 1; }
+for cmd in curl python3 openssl mysqldump; do
+  command -v "$cmd" >/dev/null || { echo "VM に $cmd がありません" >&2; exit 1; }
+done
 
 log "スクリプトと設定"
 install -m 755 /tmp/ams-db-backup.sh /usr/local/sbin/ams-db-backup.sh

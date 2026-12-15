@@ -25,5 +25,24 @@ zcat "$TMP/$NAME" | tail -n 1 | grep -q '^-- Dump completed' \
   || { echo "ダンプが最後まで書かれていません" >&2; exit 1; }
 echo "ダンプ完了: $(du -h "$TMP/$NAME" | cut -f1)"
 
-gcloud storage cp "$TMP/$NAME" "$AMS_BACKUP_URI/$NAME" --quiet
-echo "送信完了: $AMS_BACKUP_URI/$NAME"
+# Cloud Storage の JSON API に直接送る。gcloud storage cp は送るときに読む権限（storage.objects.get）も求めるが、
+# VM のサービスアカウントには作る権限（roles/storage.objectCreator）しか付けていないため。
+# ifGenerationMatch=0：同じ名前のオブジェクトがあれば断られる（上書きしない）
+URI_PATH=${AMS_BACKUP_URI#gs://}
+BUCKET=${URI_PATH%%/*}
+PREFIX=${URI_PATH#"$BUCKET"}; PREFIX=${PREFIX#/}
+OBJECT="${PREFIX:+$PREFIX/}$NAME"
+TOKEN=$(curl -sS --fail -H 'Metadata-Flavor: Google' \
+  'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token' \
+  | python3 -c 'import json, sys; print(json.load(sys.stdin)["access_token"])')
+RESPONSE=$(curl -sS --fail-with-body -X POST \
+  -H @<(printf 'Authorization: Bearer %s\n' "$TOKEN") -H 'Content-Type: application/gzip' \
+  --data-binary @"$TMP/$NAME" \
+  "https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&ifGenerationMatch=0&name=${OBJECT//\//%2F}") \
+  || { echo "送信に失敗しました: $RESPONSE" >&2; exit 1; }
+
+# 届いた内容が同じか、MD5 で確かめる
+LOCAL_MD5=$(openssl dgst -md5 -binary "$TMP/$NAME" | base64)
+REMOTE_MD5=$(printf '%s' "$RESPONSE" | python3 -c 'import json, sys; print(json.load(sys.stdin)["md5Hash"])')
+[ "$LOCAL_MD5" = "$REMOTE_MD5" ] || { echo "送った内容が一致しません（MD5 $LOCAL_MD5 / $REMOTE_MD5）" >&2; exit 1; }
+echo "送信完了: gs://$BUCKET/$OBJECT"
