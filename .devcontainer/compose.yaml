@@ -18,6 +18,9 @@ services:
     command: sleep infinity
     depends_on:
       - db
+    env_file:
+      - path: ../.env.local
+        required: false
 
   db:
     image: mysql:8.4
