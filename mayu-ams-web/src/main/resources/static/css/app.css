@@ -205,10 +205,22 @@ html.busy, html.busy * { cursor: wait !important; }
 /* アクセスログ：ボタンごとの数とよく見られた画面は横に並べる（狭い画面では縦） */
 .access-summary { display: flex; flex-wrap: wrap; gap: 24px; }
 .access-summary section { flex: 1 1 320px; }
-/* デモ用のボタン（フォームの送信ボタン。リンクのボタンと同じ見た目にする） */
+/* デモ用のボタン（フォームの送信ボタン。リンクのボタンと同じ見た目にする）。デモがあるときはカードを広げて 2 列に並べる。
+   button の white-space: nowrap を戻して、長い表示名を折り返す */
+.login.login-wide { max-width: 640px; }
 .demo-login { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
-.demo-login h2 { margin: 0 0 4px; font-size: 1rem; }
-.idp-button.idp-demo { width: 100%; font: inherit; font-weight: bold; cursor: pointer; }
+.login > h1 + .demo-login { margin-top: 8px; padding-top: 0; border-top: none; }
+.demo-login h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.demo-lead { margin: 0 0 8px; overflow-wrap: anywhere; }
+.demo-hints { margin: 0 0 4px; padding-left: 1.2em; font-size: .9rem; color: var(--muted); }
+.demo-hints li { margin-bottom: 2px; overflow-wrap: anywhere; }
+.demo-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 16px; }
+.demo-buttons form { margin: 0; }
+.idp-button.idp-demo { width: 100%; height: 100%; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 2px; padding: 10px 14px; font: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.idp-button.idp-demo:hover { border-color: var(--accent); background: #eef4fc; }
+.demo-title { font-weight: bold; overflow-wrap: anywhere; }
+.demo-detail { font-size: .82rem; font-weight: normal; color: var(--muted); overflow-wrap: anywhere; }
 /* メッセージ（青）・注意（.warning。橙）・エラー（.error。赤）。左に太い線 */
 .message { padding: 8px 12px; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 6px; background: #eef4fc; }
 .add-students { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px; }

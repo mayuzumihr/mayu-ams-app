@@ -42,7 +42,7 @@ class DemoLoginIntegrationTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("デモ用のアカウントで試す")))
                 .andExpect(content().string(containsString("method=\"post\" action=\"/login/OTHER/demo/DEMO_ADMIN\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
-                .andExpect(content().string(containsString(">管理者として試す</button>")))
+                .andExpect(content().string(containsString("<span class=\"demo-title\">管理者として試す</span>")))
                 // OIDC のボタンがないテナントでは、「アカウントを選んで…」も「ログインの方法が設定されていません」も出さない
                 .andExpect(content().string(not(containsString("アカウントを選んでログインしてください"))))
                 .andExpect(content().string(not(containsString("ログインの方法が設定されていません"))));

@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head('ログイン')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="login">
+<main class="login" th:classappend="${demoButtons.isEmpty()} ? '' : 'login-wide'">
   <!--/* テナントのロゴがあれば、テナント名の代わりにロゴを出す（代わりの文字はテナント名） */-->
   <h1 th:if="${tenantLogoUrl}" class="tenant-logo"><img th:src="@{${tenantLogoUrl}}" th:alt="${tenantName}"></h1>
   <h1 th:unless="${tenantLogoUrl}" th:text="${tenantName}">テナント名</h1>
@@ -21,13 +21,23 @@
       <span th:text="${b.name()}">ID サービス</span>
     </a>
   </div>
-  <!--/* デモ用のボタン（方式が DEMO の ID サービス。DemoLoginController）。押すとアカウントを選ばずにログインする */-->
+  <!--/* デモ用のボタン（方式が DEMO の ID サービス。DemoLoginController）。押すとアカウントを選ばずにログインする。
+       表示名の末尾の（…）は 2 行目に小さく出す（LoginButton.detail） */-->
   <section th:unless="${demoButtons.isEmpty()}" class="demo-login">
     <h2>デモ用のアカウントで試す</h2>
-    <p class="note">アカウントの登録は要りません。データは架空のもので、定期的に元に戻します。</p>
-    <div class="idp-buttons">
+    <p class="demo-lead">教員の出席の登録から、管理者の設定まで、役割（権限レベル）ごとに試せます。
+      役割を選ぶと、アカウントの登録なしでそのままログインします。</p>
+    <ul class="demo-hints">
+      <li>レベルが下がるほど、メニューやできる操作が減ります。いくつかの役割で見比べてみてください。</li>
+      <li>出席の入力・講義や学生の登録もそのまま試せます。データは架空のもので、毎日元に戻ります。</li>
+      <li>「システム管理者」では、設定やアクセスログ（だれがどの画面を使ったか）も見られます。</li>
+    </ul>
+    <div class="demo-buttons">
       <form th:each="b : ${demoButtons}" method="post" th:action="@{${b.url()}}">
-        <button type="submit" class="idp-button idp-demo" th:text="${b.name()}">管理者として試す</button>
+        <button type="submit" class="idp-button idp-demo">
+          <span class="demo-title" th:text="${b.title()}">管理者として試す</span>
+          <span class="demo-detail" th:if="${b.detail()}" th:text="${b.detail()}">レベル 1：すべての操作</span>
+        </button>
       </form>
     </div>
   </section>
