@@ -61,7 +61,8 @@ class LoginSecurityConfig {
         SecurityHeaders.apply(http);
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/login/**", "/error", "/actuator/health", "/css/**", "/img/**")
+                        .requestMatchers("/login", "/login/**", "/error", "/actuator/health", "/css/**", "/img/**",
+                                "/favicon.ico", "/favicon.svg")
                         .permitAll()
                         .anyRequest().authenticated())
                 .oauth2Login(oauth -> oauth
