@@ -13,6 +13,7 @@
 --   * chk_tenant_idps_claim の比較に括弧を付けて意味を明確にした（結果は同じ）
 --   * t_tenant_idp_types の決まった値（6 行）を INSERT で入れる（ダンプは表の定義だけだったので抜けていた。2026-12-15）
 --   * t_tenant_idp_types にデモ用の方式 DEMO を足した（ポートフォリオのデモ用のテナントのログイン。2026-12-16）
+--   * アクセスログの表 t_access_logs を足した（2026-12-16）
 -- 業務テーブルの照合順序は元と同じ utf8mb4_unicode_ci のまま（比較・一意性の挙動を変えないため）。
 -- =====================================================================
 
@@ -354,6 +355,28 @@ CREATE TABLE `t_attendances` (
   CONSTRAINT `fk_attendances_lecture_periods` FOREIGN KEY (`tenant_code`, `lecture_code`, `lecture_date`, `period_no`) REFERENCES `t_lecture_periods` (`tenant_code`, `lecture_code`, `lecture_date`, `period_no`),
   CONSTRAINT `fk_attendances_statuses` FOREIGN KEY (`tenant_code`, `status_code`) REFERENCES `t_attendance_statuses` (`tenant_code`, `status_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='出席';
+
+-- ---------------------------------------------------------------------
+-- アクセスログ（2026-12-16。だれが・いつ・どの画面を見たか・変えたか。IP アドレスとブラウザーの情報は記録しない）
+-- ---------------------------------------------------------------------
+
+CREATE TABLE `t_access_logs` (
+  `log_id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT 'ログ ID',
+  `tenant_code` varchar(30) NOT NULL COMMENT 'テナントコード',
+  `accessed_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '日時',
+  `session_hash` char(16) DEFAULT NULL COMMENT 'セッションの印（セッション ID の SHA-256 の先頭。訪問ごとに数えるため。元の ID には戻せない）',
+  `user_id` varchar(30) DEFAULT NULL COMMENT 'ユーザーID（ユーザーを削除しても残すので、外部キーにしない）',
+  `role_code` varchar(20) DEFAULT NULL COMMENT 'そのときの立場コード',
+  `idp_code` varchar(30) DEFAULT NULL COMMENT 'ログインに使った ID サービスコード',
+  `event_type` varchar(10) NOT NULL COMMENT '種類（LOGIN / VIEW / CHANGE）',
+  `http_method` varchar(10) NOT NULL COMMENT 'HTTP のメソッド',
+  `path_pattern` varchar(200) NOT NULL COMMENT '画面（URL の形。/students/{studentCode} のように、学籍番号などの値は入れない）',
+  `http_status` smallint unsigned NOT NULL COMMENT 'HTTP の状態コード',
+  PRIMARY KEY (`log_id`),
+  KEY `idx_access_logs_time` (`tenant_code`,`accessed_at`),
+  CONSTRAINT `fk_access_logs_tenants` FOREIGN KEY (`tenant_code`) REFERENCES `t_tenants` (`tenant_code`),
+  CONSTRAINT `chk_access_logs_event_type` CHECK (`event_type` IN ('LOGIN','VIEW','CHANGE'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='アクセスログ';
 
 -- ---------------------------------------------------------------------
 -- Spring Session（JDBC）

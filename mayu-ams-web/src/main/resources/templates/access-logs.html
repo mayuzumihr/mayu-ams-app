@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('アクセスログ')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <h1>アクセスログ</h1>
+  <p class="message" th:if="${message}" th:text="${message}">メッセージ</p>
+  <div class="intro">
+    <p>このテナントのログインと、画面を見た・変えた記録です。IP アドレスとブラウザーの情報は記録しません。
+      画面は URL の形（<code>/students/{studentCode}</code> など）で記録し、学籍番号などの値や検索の言葉は記録しません。</p>
+    <p>「訪問」はログインからログアウトまで（セッション）の数です。記録は一定の日数で消えます。</p>
+  </div>
+
+  <form method="get" th:action="@{/access-logs}" class="filter">
+    <label>開始日 <input type="date" name="from" th:value="${from}" required></label>
+    <label>終了日 <input type="date" name="to" th:value="${to}" required></label>
+    <label>ユーザー ID <input type="search" name="userId" th:value="${userId}" maxlength="30"></label>
+    <label>種類
+      <select name="type">
+        <option th:each="o : ${typeOptions}" th:value="${o.value()}" th:text="${o.label()}"
+                th:selected="${o.value() == type}">すべて</option>
+      </select>
+    </label>
+    <button type="submit">表示</button>
+    <a th:href="@{/access-logs}">条件をクリア</a>
+  </form>
+
+  <h2>日ごとの利用状況</h2>
+  <p th:if="${daily.isEmpty()}">この期間の記録はありません。</p>
+  <div class="table-scroll" th:unless="${daily.isEmpty()}">
+  <table class="access-daily">
+    <thead><tr><th>日付</th><th>ログイン</th><th>訪問</th><th>ユーザー</th><th>閲覧</th><th>変更</th></tr></thead>
+    <tbody>
+      <tr th:each="d : ${daily}">
+        <td th:text="${#temporals.format(d.day(), 'yyyy-MM-dd（E）')}">2026-12-16</td>
+        <td class="num" th:text="${d.logins()}">0</td>
+        <td class="num" th:text="${d.visits()}">0</td>
+        <td class="num" th:text="${d.users()}">0</td>
+        <td class="num" th:text="${d.views()}">0</td>
+        <td class="num" th:text="${d.changes()}">0</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="access-summary">
+    <section>
+      <h2>ログインの方法ごとの数</h2>
+      <p th:if="${logins.isEmpty()}">この期間のログインはありません。</p>
+      <table th:unless="${logins.isEmpty()}">
+        <thead><tr><th>ログインの方法（ボタン）</th><th>回数</th></tr></thead>
+        <tbody><tr th:each="l : ${logins}"><td th:text="${l.name()}">Google</td><td class="num" th:text="${l.count()}">0</td></tr></tbody>
+      </table>
+    </section>
+    <section>
+      <h2>よく見られた画面</h2>
+      <p th:if="${screens.isEmpty()}">この期間の閲覧はありません。</p>
+      <table th:unless="${screens.isEmpty()}">
+        <thead><tr><th>画面（URL の形）</th><th>回数</th></tr></thead>
+        <tbody><tr th:each="s : ${screens}"><td><code th:text="${s.name()}">/</code></td><td class="num" th:text="${s.count()}">0</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+
+  <h2>記録の一覧</h2>
+  <p class="note" th:text="|新しい順に ${listLimit} 件まで出します。|">新しい順</p>
+  <p th:if="${rows.isEmpty()}">条件に合う記録はありません。</p>
+  <div class="table-scroll" th:unless="${rows.isEmpty()}">
+  <table class="access-logs">
+    <thead><tr><th>日時</th><th>ユーザー</th><th>役割</th><th>ログインの方法</th><th>種類</th><th>画面</th><th>結果</th></tr></thead>
+    <tbody>
+      <tr th:each="r : ${rows}">
+        <td th:text="${#temporals.format(r.accessedAt(), 'yyyy-MM-dd HH:mm:ss')}">2026-12-16 10:00:00</td>
+        <td><span th:text="${r.userId()}">user</span><span class="note" th:if="${r.userName()}" th:text="| ${r.userName()}|"> 名前</span></td>
+        <td th:text="${r.roleCode()}">ADMIN</td>
+        <td th:text="${r.idpName()}">Google</td>
+        <td th:text="${r.eventType() == 'LOGIN' ? 'ログイン' : (r.eventType() == 'VIEW' ? '閲覧' : '変更')}">閲覧</td>
+        <td><code th:text="|${r.httpMethod()} ${r.pathPattern()}|">GET /</code></td>
+        <td class="num" th:classappend="${r.httpStatus() >= 400} ? 'rejected'" th:text="${r.httpStatus()}">200</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</main>
+</body>
+</html>

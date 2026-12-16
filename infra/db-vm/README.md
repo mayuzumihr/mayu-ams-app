@@ -74,6 +74,14 @@ gcloud --project=mayu-ams-proto-stg compute scp <ファイル名> ams-db:~ --zon
 zcat ~/<ファイル名> | sudo mysql mayu_ams_app && rm ~/<ファイル名>
 ```
 
+## スキーマの変更を当てる（`apply_patch.sh`）
+
+`db/schema-mysql84.sql` を変えたときは、同じ内容の SQL を `db/patches/` に置き、作成済みの DB に当てる（どの SQL も何度流してもよい）。
+
+```bash
+infra/db-vm/apply_patch.sh db/patches/2026-12-16-access-logs.sql
+```
+
 ## デモ用のテナントのリセット（`06_demo_reset.sh`）
 
 ポートフォリオとして公開するデモ（ログイン画面 `/login/DEMO`、権限レベルごとのボタン）のデータを、毎日元に戻す。

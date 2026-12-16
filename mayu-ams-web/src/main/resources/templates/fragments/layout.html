@@ -42,6 +42,7 @@
         <a th:href="@{/settings/attributes}">属性</a>
         <a th:href="@{/settings/roles}">役割</a>
       </th:block>
+      <a th:if="${currentUser.can('ACCESS_LOGS_VIEW')}" th:href="@{/access-logs}">アクセスログ</a>
     </nav>
     <div class="account" th:if="${currentUser}">
       <span th:text="|${currentUser.displayName()}（${currentUser.role().label()}）|">名前</span>

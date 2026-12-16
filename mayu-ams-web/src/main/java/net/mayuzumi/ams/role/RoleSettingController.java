@@ -102,7 +102,7 @@ class RoleSettingController {
         List<Role> levels = Arrays.stream(PermissionLevel.values())
                 .map(Role::ofLevel).toList();
         return List.of(
-                row("設定（属性・出席区分・役割）とユーザーの管理", levels,
+                row("設定（属性・出席区分・役割）、ユーザーの管理、アクセスログ", levels,
                         r -> r.can(Permission.SETTINGS_MANAGE) ? "○" : "×"),
                 row("講義・学生のデータの追加・変更・削除", levels,
                         r -> r.can(Permission.LECTURES_EDIT) ? "○" : "×"),

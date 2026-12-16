@@ -47,7 +47,7 @@ class RoleSettingIntegrationTest extends IntegrationTestBase {
                 + "<td>変更</td><td>変更</td><td>変更</td><td>参照</td><td>×</td><td>×</td>");
         assertThat(table).contains("担当の講義（出席・実施日と時限・履修者・出席の CSV）</th>"
                 + "<td>変更</td><td>変更</td><td>変更</td><td>変更</td><td>変更</td><td>参照</td>");
-        assertThat(table).contains("設定（属性・出席区分・役割）とユーザーの管理</th>"
+        assertThat(table).contains("設定（属性・出席区分・役割）、ユーザーの管理、アクセスログ</th>"
                 + "<td>○</td><td>×</td><td>×</td><td>×</td><td>×</td><td>×</td>");
         // 講義担当の追加・削除はレベルで決めないので、表に出さず、役割の一覧の列「講義担当者を操作できる」で決める
         assertThat(table).doesNotContain("講義担当の割り当て");

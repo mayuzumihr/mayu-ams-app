@@ -21,6 +21,7 @@ import org.springframework.util.unit.DataSize;
 import net.mayuzumi.ams.csvjob.CsvJobSettings;
 import net.mayuzumi.ams.lecture.ConflictRetrySettings;
 import net.mayuzumi.ams.lecture.LectureLimits;
+import net.mayuzumi.ams.accesslog.AccessLogSettings;
 import net.mayuzumi.ams.tenant.LoginSettings;
 import net.mayuzumi.ams.web.CookieSettings;
 import net.mayuzumi.ams.web.CsvUploadLimits;
@@ -55,6 +56,7 @@ class SettingsBindingTest {
     void applicationYamlFillsEverySetting() throws IOException {
         Binder binder = binder(Map.of(), Map.of());
         assertThat(bind(binder, "ams.db.retry", ConflictRetrySettings.class)).isEqualTo(new ConflictRetrySettings(5));
+        assertThat(bind(binder, "ams.access-log", AccessLogSettings.class)).isEqualTo(new AccessLogSettings(180));
         assertThat(bind(binder, "ams.login", LoginSettings.class)).isEqualTo(
                 new LoginSettings(Duration.ofHours(8), new LoginSettings.Pending(5, Duration.ofMinutes(10))));
         assertThat(bind(binder, "ams.csv.job", CsvJobSettings.class)).isEqualTo(new CsvJobSettings(Duration.ofSeconds(300),

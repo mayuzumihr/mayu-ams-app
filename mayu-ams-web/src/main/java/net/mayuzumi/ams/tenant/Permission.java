@@ -16,6 +16,8 @@ public enum Permission {
 
     /** ユーザーの管理。 */
     USERS_MANAGE,
+    /** アクセスログ（ログイン・画面を見た・変えた記録と、利用状況）を見る。 */
+    ACCESS_LOGS_VIEW,
 
     /** 講義の登録・変更・削除（CSV ファイルのアップロードも）。 */
     LECTURES_EDIT,

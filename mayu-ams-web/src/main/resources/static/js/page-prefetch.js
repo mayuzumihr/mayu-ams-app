@@ -19,7 +19,8 @@
     if (entry && Date.now() - entry.at <= MAX_AGE_MS) {
       return entry;
     }
-    const result = fetch(url, { credentials: 'same-origin' })
+    // 先読みは人が見たのではないので、アクセスログに記録しない印を付ける（AccessLogInterceptor）
+    const result = fetch(url, { credentials: 'same-origin', headers: { 'X-AMS-Prefetch': '1' } })
       .then((res) => {
         // ログインが切れていると、ログイン画面に移って返ってくる
         if (!res.ok || res.redirected || new URL(res.url).href !== url) {

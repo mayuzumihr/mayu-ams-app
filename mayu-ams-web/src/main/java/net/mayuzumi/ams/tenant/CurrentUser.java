@@ -1,6 +1,11 @@
 package net.mayuzumi.ams.tenant;
 
 import java.io.Serializable;
+import java.util.Optional;
+
+import org.springframework.security.core.Authentication;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import net.mayuzumi.ams.web.ForbiddenException;
 
@@ -25,6 +30,30 @@ public record CurrentUser(TenantContext tenant, String userId, String displayNam
 
     /** 開発用（local）のログインの {@code idpCode}。{@code t_tenant_idps} にはない値。 */
     public static final String LOCAL_IDP = "LOCAL";
+
+    /**
+     * リクエストのログインしている人を返す（コントローラー以外の部品用。アクセスログなど）。
+     *
+     * <p>コントローラーは引数で受け取る（{@link TenantArgumentResolver}）。値は、ログインの確認（{@code CurrentUserFilter}）が入れたものだけ。
+     *
+     * @param request 今のリクエスト
+     * @return ログインしている人。ログインしていなければ空
+     */
+    public static Optional<CurrentUser> of(HttpServletRequest request) {
+        return request.getAttribute(TenantArgumentResolver.ATTRIBUTE) instanceof CurrentUser user
+                ? Optional.of(user) : Optional.empty();
+    }
+
+    /**
+     * ログインが済んだときの認証の情報から、ログインしている人を返す（ログインのイベントを受ける部品用）。
+     *
+     * @param authentication 認証の情報
+     * @return ログインしている人。このアプリのログイン（{@link LoginUser}）でなければ空
+     */
+    public static Optional<CurrentUser> of(Authentication authentication) {
+        return authentication != null && authentication.getPrincipal() instanceof LoginUser loginUser
+                ? Optional.of(loginUser.currentUser()) : Optional.empty();
+    }
 
     /**
      * この操作ができる立場かを判定する。
