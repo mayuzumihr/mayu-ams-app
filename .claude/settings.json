@@ -9,7 +9,22 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git switch:*)",
-      "Bash(git checkout -b:*)"
+      "Bash(git checkout -b:*)",
+
+      "Bash(gcloud config list:*)",
+      "Bash(gcloud run services list:*)",
+      "Bash(gcloud run services describe:*)",
+      "Bash(gcloud run revisions list:*)",
+      "Bash(gcloud run revisions describe:*)",
+      "Bash(gcloud run jobs list:*)",
+      "Bash(gcloud run jobs describe:*)",
+      "Bash(gcloud run jobs executions list:*)",
+      "Bash(gcloud run jobs executions describe:*)",
+      "Bash(gcloud logging read:*)",
+      "Bash(gcloud builds list:*)",
+      "Bash(gcloud artifacts docker images list:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh run view:*)"
     ],
     "ask": [
       "Bash(git push:*)",
@@ -22,9 +37,16 @@
       "Read(./.env.*)",
       "Read(./**/*-key.json)",
       "Read(./**/*credentials*.json)",
+      "Edit(./.devcontainer/**)",
+      "Write(./.devcontainer/**)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
+      "Bash(gcloud auth:*)",
+      "Bash(gcloud config set:*)",
+      "Bash(gcloud config unset:*)",
+      "Bash(gcloud secrets versions access:*)",
       "Bash(gcloud projects delete:*)",
+      "Bash(gcloud projects add-iam-policy-binding:*)",
       "Bash(gcloud sql instances delete:*)"
     ]
   }
