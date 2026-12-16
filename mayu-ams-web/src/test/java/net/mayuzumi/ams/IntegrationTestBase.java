@@ -83,12 +83,13 @@ public abstract class IntegrationTestBase {
 
     /**
      * DB のすべての表（{@code t_} で始まるもの）の指紋：表ごとの「行の数:全列の CRC32 の BIT_XOR」。
-     * リクエストのたびに書く {@code last_accessed_at}・{@code last_login_at} は入れない（何も変えない送信の前後で同じになる）。
+     * リクエストのたびに書く {@code last_accessed_at}・{@code last_login_at} と、アクセスログの表 {@code t_access_logs} は入れない
+     * （何も変えない送信の前後で同じになる）。
      */
     protected Map<String, String> dbFingerprint() {
         List<String> tables = jdbc.sql("""
                 SELECT table_name FROM information_schema.tables
-                 WHERE table_schema = DATABASE() AND table_name LIKE 't\\_%'
+                 WHERE table_schema = DATABASE() AND table_name LIKE 't\\_%' AND table_name <> 't_access_logs'
                  ORDER BY table_name
                 """).query(String.class).list();
         Map<String, String> sums = new LinkedHashMap<>();

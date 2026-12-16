@@ -18,6 +18,7 @@ DELETE FROM t_attribute_values;
 DELETE FROM t_attribute_definitions;
 DELETE FROM t_attendance_statuses;
 DELETE FROM t_tenant_idps;
+DELETE FROM t_access_logs;
 DELETE FROM SPRING_SESSION_ATTRIBUTES;
 DELETE FROM SPRING_SESSION;
 DELETE FROM t_tenants;

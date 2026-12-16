@@ -7,6 +7,8 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.authentication.event.InteractiveAuthenticationSuccessEvent;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -46,6 +48,7 @@ class DemoLoginController {
     private final TenantDirectory tenants;
     private final IdpDirectory idps;
     private final LoginService login;
+    private final ApplicationEventPublisher events;
     private final SecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
     private final ChangeSessionIdAuthenticationStrategy sessionFixation = new ChangeSessionIdAuthenticationStrategy();
 
@@ -55,11 +58,13 @@ class DemoLoginController {
      * @param tenants テナントを探す部品
      * @param idps    ID サービスを読む部品
      * @param login   ログインしている人を決める部品
+     * @param events  ログインが済んだことを知らせる（ID サービスでのログインと同じ {@link InteractiveAuthenticationSuccessEvent}。アクセスログが受ける）
      */
-    DemoLoginController(TenantDirectory tenants, IdpDirectory idps, LoginService login) {
+    DemoLoginController(TenantDirectory tenants, IdpDirectory idps, LoginService login, ApplicationEventPublisher events) {
         this.tenants = tenants;
         this.idps = idps;
         this.login = login;
+        this.events = events;
     }
 
     /**
@@ -100,6 +105,7 @@ class DemoLoginController {
         SecurityContextHolder.setContext(context);
         contexts.saveContext(context, request, response);
         log.info("デモ用のログイン: tenant={} idp={}", tenant.tenantCode(), idp.idpCode());
+        events.publishEvent(new InteractiveAuthenticationSuccessEvent(authentication, getClass()));
         return "redirect:/";
     }
 

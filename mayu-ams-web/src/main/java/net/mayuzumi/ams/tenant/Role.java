@@ -106,7 +106,7 @@ public record Role(String code, String label, int permissionLevel, boolean manag
      */
     public static int maxLevel(Permission permission) {
         return switch (permission) {
-            case SETTINGS_MANAGE, USERS_MANAGE -> PermissionLevel.ALL_MENUS.value();
+            case SETTINGS_MANAGE, USERS_MANAGE, ACCESS_LOGS_VIEW -> PermissionLevel.ALL_MENUS.value();
             case LECTURES_EDIT, STUDENTS_EDIT -> PermissionLevel.EDIT_LECTURES_STUDENTS.value();
             case ALL_LECTURES_EDIT -> PermissionLevel.EDIT_ALL_LECTURES.value();
             case ALL_LECTURES_VIEW, ALL_STUDENTS_VIEW -> PermissionLevel.VIEW_ALL_LECTURES.value();

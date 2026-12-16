@@ -17,3 +17,11 @@
 - **本物のユーザーがいるテナントには DEMO の行を入れない**（だれでもそのユーザーとしてログインできる）
 - デモ用のユーザーは、ユーザー管理の画面から役割の変更・削除・結び付きの削除ができない。DEMO はアカウント登録の欄と CSV ファイルの欄に出ない
 - デモのテナント `DEMO` のデータは `../db/demo-data.sql`（架空。権限レベル 1〜6 のボタン）。毎晩 DB の VM で流し直す。テストは `DemoDataIntegrationTest`
+
+## アクセスログ（2026-12-16）
+
+- `t_access_logs` に、ログイン（`InteractiveAuthenticationSuccessEvent`。デモのボタンも同じイベントを出す）と、ログインしている人の画面の閲覧（GET）・変更（POST など）を記録する（`accesslog` パッケージ）
+- **IP アドレスと User-Agent は記録しない**。画面は URL の形（`/students/{studentCode}`）だけで、学籍番号などの値やクエリーは入れない。訪問はセッション ID のハッシュの先頭 16 文字で数える
+- 見られるのはレベル 1（`Permission.ACCESS_LOGS_VIEW`）の `/access-logs`。古い記録は、そのテナントのログインのたびに `ams.access-log.retention-days`（180 日）を過ぎた分を消す
+- デモのリセット（`db/demo-data.sql`）では消さない（デモの利用状況として残す）
+- 裏で何度も呼ぶ URL（`/session`・`/csv/progress`・`/csv/busy`）と、先読み（ヘッダー `X-AMS-Prefetch`）は記録しない。新しくそういう URL を作ったら `AccessLogInterceptor.SKIPPED_PATTERNS` に足す
