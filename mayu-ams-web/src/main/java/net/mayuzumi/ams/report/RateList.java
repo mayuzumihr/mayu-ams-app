@@ -16,16 +16,16 @@ import net.mayuzumi.ams.tenant.Role;
 enum RateList implements CsvKind {
 
     /** ① 学生別 / 講義全体：学生ごとに、履修したすべての講義をまとめた時限出席率。 */
-    STUDENTS_SUMMARY("students-summary", "時限出席リスト 【学生別 / 講義全体】", "学生ごとに、履修したすべての講義をまとめた時限出席率",
+    STUDENTS_SUMMARY("students-summary", "時限出席率リスト 【学生別 / 講義全体】", "学生ごとに、履修したすべての講義をまとめた時限出席率",
             "講義全体", "すべての講義をまとめた時限出席率", AttributeTarget.STUDENT, false),
     /** ② 学生別 / 講義ごと：学生ごとに、履修した講義ごとの時限出席率。 */
-    STUDENT_LECTURES("student-lectures", "時限出席リスト 【学生別 / 講義ごと】", "学生ごとに、履修した講義ごとの時限出席率",
+    STUDENT_LECTURES("student-lectures", "時限出席率リスト 【学生別 / 講義ごと】", "学生ごとに、履修した講義ごとの時限出席率",
             "講義ごと", "履修した講義ごとの時限出席率", AttributeTarget.STUDENT, true),
     /** ③ 講義別 / 学生全体：講義ごとに、すべての履修者をまとめた時限出席率（履修者数も出す）。 */
-    LECTURES_SUMMARY("lectures-summary", "時限出席リスト 【講義別 / 学生全体】", "講義ごとに、すべての履修者をまとめた時限出席率",
+    LECTURES_SUMMARY("lectures-summary", "時限出席率リスト 【講義別 / 学生全体】", "講義ごとに、すべての履修者をまとめた時限出席率",
             "学生全体", "すべての学生をまとめた時限出席率", AttributeTarget.LECTURE, false),
     /** ④ 講義別 / 学生ごと：講義ごとに、履修者ごとの時限出席率。 */
-    LECTURE_STUDENTS("lecture-students", "時限出席リスト 【講義別 / 学生ごと】", "講義ごとに、履修者ごとの時限出席率",
+    LECTURE_STUDENTS("lecture-students", "時限出席率リスト 【講義別 / 学生ごと】", "講義ごとに、履修者ごとの時限出席率",
             "学生ごと", "履修した学生ごとの時限出席率", AttributeTarget.LECTURE, true);
 
     private final String path;
@@ -69,7 +69,7 @@ enum RateList implements CsvKind {
     /**
      * 画面の名前を返す。
      *
-     * @return 例：「時限出席リスト 【学生別 / 講義全体】」
+     * @return 例：「時限出席率リスト 【学生別 / 講義全体】」
      */
     public String title() {
         return title;

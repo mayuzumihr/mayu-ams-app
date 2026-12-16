@@ -12,7 +12,7 @@
       <li>「権限レベル」：役割でできることを 1〜6 から選びます。番号が小さいほど多くのことができ、上のレベルは下のレベルのできることをすべて持ちます（下の表）。役割を追加するときの初期値は「5: 担当の講義の出席を入力」です。</li>
       <li>「講義担当者を操作できる」：講義の詳細の画面で、講義担当の追加・削除ができます。権限レベルとは別に決め、操作できるのは、その役割で見られる講義だけです（レベル 5・6 は担当の講義だけ）。レベル 4〜6 の役割に付けると、その役割の人は自分やほかの人を講義担当に足すことができるので、足された人が出席などを変えられるようになります（レベル 4 の人が自分を足すと、参照のみの講義も変えられます。保存したときにも注意を出します）。</li>
       <li>「講義を担当することができる」：講義の担当に追加できます。レベル 4〜6 の人の担当の講義は、講義担当として登録された講義です。レベル 5・6 で付けないと、見られる講義がありません。</li>
-      <li>「時限出席リスト【…】の属性レベル」：時限出席リストを作成するときに、必ず選ばなければならない属性です。属性番号が 1 からその番号までの属性をすべて選びます（属性の表示順には関係しません）。番号が小さいほど広い範囲でまとめて作成でき、大きいほど細かい範囲ごとにしか作成できません。【学生別】は学生の属性で、学生別の 2 つのリスト（講義全体・講義ごと）に共通です。【講義別】は講義の属性で、講義別の 2 つのリスト（学生全体・学生ごと）に共通です。「一括ダウンロード【学生ごと】の属性レベル」は、ファイル操作の出席の一括ダウンロード【学生ごと】で必ず選ぶ学生の属性、「一括ダウンロード【講義ごと】の属性レベル」は、一括ダウンロード【講義ごと】で必ず選ぶ講義の属性です。</li>
+      <li>「時限出席率リスト【…】の属性レベル」：時限出席率リストを作成するときに、必ず選ばなければならない属性です。属性番号が 1 からその番号までの属性をすべて選びます（属性の表示順には関係しません）。番号が小さいほど広い範囲でまとめて作成でき、大きいほど細かい範囲ごとにしか作成できません。【学生別】は学生の属性で、学生別の 2 つのリスト（講義全体・講義ごと）に共通です。【講義別】は講義の属性で、講義別の 2 つのリスト（学生全体・学生ごと）に共通です。「一括ダウンロード【学生ごと】の属性レベル」は、ファイル操作の出席の一括ダウンロード【学生ごと】で必ず選ぶ学生の属性、「一括ダウンロード【講義ごと】の属性レベル」は、一括ダウンロード【講義ごと】で必ず選ぶ講義の属性です。</li>
     </ul>
     <p>自分の役割の権限レベルは「1: すべてのメニュー」から変えられません。講義担当になっているユーザーがいる役割は「講義を担当することができる」を外せません。ユーザーがいる役割は削除できません。</p>
   </div>
@@ -43,7 +43,7 @@
   <table class="wrap-head edit-rows">
     <thead>
       <tr><th>コード</th><th>役割の名前</th><th>権限レベル</th><th class="flag">講義担当者を操作できる</th><th class="flag">講義を担当することができる</th>
-        <th>時限出席リスト【学生別】の属性レベル</th><th>時限出席リスト【講義別】の属性レベル</th><th>一括ダウンロード【学生ごと】の属性レベル</th><th>一括ダウンロード【講義ごと】の属性レベル</th>
+        <th>時限出席率リスト【学生別】の属性レベル</th><th>時限出席率リスト【講義別】の属性レベル</th><th>一括ダウンロード【学生ごと】の属性レベル</th><th>一括ダウンロード【講義ごと】の属性レベル</th>
         <th>表示順</th><th>ユーザー数</th><th></th>
         <th class="bulk-delete" th:if="${!roles.isEmpty()}">
           <!--/* すべて選ぶ：フォームの外に置くので、送る値にも選んだ数にも入らない（bulk-delete.js） */-->
@@ -68,8 +68,8 @@
         <td><input type="checkbox" name="assignableAsInstructor" value="true"
                    th:checked="${r.assignableAsInstructor()}" th:form="|f-${r.roleCode()}|"
                    aria-label="講義を担当することができる"></td>
-        <td th:insert="~{:: required('requiredAttrLevelStudentLists', ${studentLevels}, ${r.requiredAttrLevelStudentLists()}, |f-${r.roleCode()}|, '時限出席リスト【学生別】の属性レベル')}"></td>
-        <td th:insert="~{:: required('requiredAttrLevelLectureLists', ${lectureLevels}, ${r.requiredAttrLevelLectureLists()}, |f-${r.roleCode()}|, '時限出席リスト【講義別】の属性レベル')}"></td>
+        <td th:insert="~{:: required('requiredAttrLevelStudentLists', ${studentLevels}, ${r.requiredAttrLevelStudentLists()}, |f-${r.roleCode()}|, '時限出席率リスト【学生別】の属性レベル')}"></td>
+        <td th:insert="~{:: required('requiredAttrLevelLectureLists', ${lectureLevels}, ${r.requiredAttrLevelLectureLists()}, |f-${r.roleCode()}|, '時限出席率リスト【講義別】の属性レベル')}"></td>
         <td th:insert="~{:: required('requiredAttrLevelBulkDownloadStudents', ${studentLevels}, ${r.requiredAttrLevelBulkDownloadStudents()}, |f-${r.roleCode()}|, '一括ダウンロード【学生ごと】の属性レベル')}"></td>
         <td th:insert="~{:: required('requiredAttrLevelBulkDownload', ${lectureLevels}, ${r.requiredAttrLevelBulkDownload()}, |f-${r.roleCode()}|, '一括ダウンロード【講義ごと】の属性レベル')}"></td>
         <td><input type="number" name="displayOrder" th:value="${r.displayOrder()}" th:form="|f-${r.roleCode()}|"
@@ -99,8 +99,8 @@
     <label class="check"><input type="checkbox" name="managesInstructors" value="true"
            th:data-manage-confirm="${manageConfirm}" th:data-manage-confirm-above="${manageConfirmAbove}"> 講義担当者を操作できる</label>
     <label class="check"><input type="checkbox" name="assignableAsInstructor" value="true" checked> 講義を担当することができる</label>
-    <label>時限出席リスト【学生別】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelStudentLists', ${studentLevels}, ${requiredDefault}, null, null)}"></th:block></label>
-    <label>時限出席リスト【講義別】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelLectureLists', ${lectureLevels}, ${requiredDefault}, null, null)}"></th:block></label>
+    <label>時限出席率リスト【学生別】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelStudentLists', ${studentLevels}, ${requiredDefault}, null, null)}"></th:block></label>
+    <label>時限出席率リスト【講義別】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelLectureLists', ${lectureLevels}, ${requiredDefault}, null, null)}"></th:block></label>
     <label>一括ダウンロード【学生ごと】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelBulkDownloadStudents', ${studentLevels}, ${requiredDefault}, null, null)}"></th:block></label>
     <label>一括ダウンロード【講義ごと】の属性レベル <th:block th:replace="~{:: required('requiredAttrLevelBulkDownload', ${lectureLevels}, ${requiredDefault}, null, null)}"></th:block></label>
     <label>表示順 <input type="number" name="displayOrder" min="0" max="255" required value="0"></label>
