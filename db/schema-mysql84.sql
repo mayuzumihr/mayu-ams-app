@@ -12,6 +12,7 @@
 --     （列定義は Spring Session JDBC の schema-mysql.sql と同じ）
 --   * chk_tenant_idps_claim の比較に括弧を付けて意味を明確にした（結果は同じ）
 --   * t_tenant_idp_types の決まった値（6 行）を INSERT で入れる（ダンプは表の定義だけだったので抜けていた。2026-12-15）
+--   * t_tenant_idp_types にデモ用の方式 DEMO を足した（ポートフォリオのデモ用のテナントのログイン。2026-12-16）
 -- 業務テーブルの照合順序は元と同じ utf8mb4_unicode_ci のまま（比較・一意性の挙動を変えないため）。
 -- =====================================================================
 
@@ -37,21 +38,25 @@ CREATE TABLE `t_tenants` (
 CREATE TABLE `t_tenant_idp_types` (
   `idp_type` varchar(20) NOT NULL COMMENT 'ID サービスの種類',
   `idp_type_name` varchar(50) NOT NULL COMMENT '種類の名前',
-  `protocol` varchar(10) NOT NULL COMMENT '方式（OIDC / SAML）',
+  `protocol` varchar(10) NOT NULL COMMENT '方式（OIDC / SAML / DEMO）',
   `icon_name` varchar(50) DEFAULT NULL COMMENT 'ボタンのアイコン',
   PRIMARY KEY (`idp_type`),
-  CONSTRAINT `chk_tenant_idp_types_protocol` CHECK (`protocol` IN ('OIDC','SAML'))
+  CONSTRAINT `chk_tenant_idp_types_protocol` CHECK (`protocol` IN ('OIDC','SAML','DEMO'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='ID サービスの種類';
 
 -- ID サービスの種類はどのテナントにも共通の決まった値（アプリの IdpConfig が種類ごとに処理を分ける）なので、表と一緒に入れる。
--- 元の neec-eiso-ams の db/create_tables.sql と同じ値
+-- 元の neec-eiso-ams の db/create_tables.sql と同じ値に、デモ用の DEMO を足した（2026-12-16）。
+-- DEMO は ID サービスを使わず、ボタンを押した人を決まったユーザーとしてログインさせる（ポートフォリオのデモ用のテナントだけで使う）。
+--   t_tenant_idps の 1 行がボタン 1 つ。そのボタンでログインするユーザーは、t_user_identities の idp_subject を 'demo' にして結び付ける。
+--   issuer_uri と client_id は使わない（NOT NULL なので、'urn:mayu-ams:demo' と 'demo' を入れる）
 INSERT INTO `t_tenant_idp_types` (`idp_type`, `idp_type_name`, `protocol`, `icon_name`) VALUES
   ('GOOGLE',      'Google',                   'OIDC', 'google.svg'),
   ('MICROSOFT',   'Microsoft（Entra ID）',    'OIDC', 'microsoft.svg'),
   ('YAHOO_JAPAN', 'Yahoo! JAPAN ID',          'OIDC', 'yahoo-japan.svg'),
   ('APPLE',       'Apple',                    'OIDC', 'apple.svg'),
   ('OIDC',        'その他の OpenID Connect', 'OIDC', NULL),
-  ('SAML',        'SAML（学認など）',         'SAML', NULL);
+  ('SAML',        'SAML（学認など）',         'SAML', NULL),
+  ('DEMO',        'デモ（ID サービスなし）',  'DEMO', NULL);
 
 CREATE TABLE `t_tenant_idps` (
   `tenant_code` varchar(30) NOT NULL COMMENT 'テナントコード',
