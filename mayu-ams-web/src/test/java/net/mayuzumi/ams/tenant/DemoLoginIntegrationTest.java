@@ -178,9 +178,24 @@ class DemoLoginIntegrationTest extends IntegrationTestBase {
         addSecondAdmin();
         mvc.perform(post("/users/oadm/identities/selected/delete").with(TestLogin.as("OTHER", "oadm2")).with(csrf())
                         .param("idpCodes", "DEMO_ADMIN"))
-                .andExpect(flash().attribute("message", containsString("デモ用のログインの登録は削除できません。")));
+                .andExpect(flash().attribute("message", containsString("デモ用のユーザーのログインの登録は削除できません。")));
         assertThat(count("SELECT COUNT(*) FROM t_user_identities WHERE tenant_code = 'OTHER' AND idp_code = 'DEMO_ADMIN'"))
                 .isEqualTo(1);
+        // デモ用のユーザーに結び付けたほかの ID サービス（実演用の Google など）も消せない。画面に削除のチェックボックスも出さない
+        jdbc.sql("""
+                INSERT INTO t_tenant_idps
+                  (tenant_code, idp_code, idp_type, idp_name, display_order, issuer_uri, client_id, subject_claim, match_type)
+                VALUES ('OTHER', 'SHOWCASE', 'GOOGLE', '実演用', 3, 'https://accounts.google.com', 'c', 'sub', 'SUBJECT')
+                """).update();
+        jdbc.sql("INSERT INTO t_user_identities (tenant_code, user_id, idp_code, idp_subject) VALUES ('OTHER', 'oadm', 'SHOWCASE', 's1')")
+                .update();
+        mvc.perform(post("/users/oadm/identities/selected/delete").with(TestLogin.as("OTHER", "oadm2")).with(csrf())
+                        .param("idpCodes", "SHOWCASE"))
+                .andExpect(flash().attribute("message", containsString("デモ用のユーザーのログインの登録は削除できません。")));
+        assertThat(count("SELECT COUNT(*) FROM t_user_identities WHERE tenant_code = 'OTHER' AND idp_code = 'SHOWCASE'"))
+                .isEqualTo(1);
+        mvc.perform(get("/users/oadm").with(TestLogin.as("OTHER", "oadm2")))
+                .andExpect(content().string(not(containsString("name=\"idpCodes\""))));
         // ほかのユーザーに、デモ用のログインを付けられない
         mvc.perform(post("/users/oadm2/identities").with(TestLogin.as("OTHER", "oadm")).with(csrf())
                         .param("idpCode", "DEMO_NOBODY").param("value", "demo"))

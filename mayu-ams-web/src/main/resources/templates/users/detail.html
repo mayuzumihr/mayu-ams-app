@@ -48,7 +48,7 @@
         <td th:text="${i.lastLoginAt() != null ? #temporals.format(i.lastLoginAt(), 'yyyy-MM-dd HH:mm') : ''}">最終ログイン</td>
         <!--/* 自分が今ログインに使っている ID サービスの登録と、デモ用のログインの登録は削除できないので、チェックボックスを出さない */-->
         <td class="bulk-delete">
-          <input type="checkbox" name="idpCodes" form="delete-identities" th:unless="${(self and i.idpCode() == loginIdp) or i.demo()}"
+          <input type="checkbox" name="idpCodes" form="delete-identities" th:unless="${(self and i.idpCode() == loginIdp) or demoUser}"
                  th:value="${i.idpCode()}" th:aria-label="|${i.idpName()} の登録を削除する|">
         </td>
       </tr>
