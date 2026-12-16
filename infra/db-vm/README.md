@@ -36,6 +36,7 @@ infra/db-vm/03_install_mysql.sh # ディスクのマウント、MySQL 8.4 のイ
 infra/db-vm/04_create_db.sh     # パスワード（Secret Manager）、DB、アプリ用ユーザー
 infra/db-vm/05_backup.sh        # バックアップ（スナップショットのスケジュール、mysqldump を Cloud Storage へ）
 infra/db-vm/06_demo_reset.sh    # デモ用のテナント（DEMO）のデータを入れ、毎日元に戻すタイマー
+infra/db-vm/07_demo_google.sh   # （任意）DEMO に Google のログインを足す（実演用。下の説明を参照）
 ```
 
 `04` の最後に、スキーマを適用する方法（IAP トンネル + `mysql`）が表示される。
@@ -97,6 +98,30 @@ infra/db-vm/apply_patch.sh db/patches/2026-12-16-access-logs.sql
 ```bash
 systemctl status ams-demo-reset.service; systemctl list-timers ams-demo-reset.timer
 ```
+
+- リセットのあとに、VM にだけ置く `/usr/local/share/ams/demo-local.sql`（`07` が作る）があれば、それも流す
+
+## デモ用のテナントの Google のログイン（`07_demo_google.sh`。実演用）
+
+面接などで、Google アカウントでのシングルサインオンを実演するための設定。DEMO のログイン画面に「Google（登録したアカウントだけ）」のボタンを足し、
+自分の Google アカウントを DEMO のユーザー（既定は `demo.admin`。レベル 1）に結び付ける。登録していないアカウントは「利用できません」になる。
+
+- OAuth クライアントは `config.sh` の `DEMO_GOOGLE_CLIENT_FROM`（`NEEC/GOOGLE`）の行のものを使い回す（組織のドメイン hd の制限は付けない）
+- メールアドレスとアカウント ID はリポジトリに書かない。VM の `/usr/local/share/ams/demo-local.sql`（root だけが読める）に置き、毎晩のリセットのあとに流し直す
+- DEMO の管理者でログインした人は、ユーザー管理の画面と CSV で結び付けの値を見られる。そのため、初回のログインのあとに `pin` で
+  メールアドレスを消し、Google のアカウント ID（数字）だけにする
+- デモ用のユーザーのログインの登録は、画面から消せない（訪問者が実演の結び付けを消せない）
+
+```bash
+infra/db-vm/06_demo_reset.sh                       # 先に（2026-12-17 以降の版。リセットのあとに demo-local.sql を流す）
+infra/db-vm/07_demo_google.sh link you@example.com # Google のボタンを足し、メールアドレスで結び付ける
+# OAuth クライアントの「承認済みのリダイレクト URI」に https://<Cloud Run の URL>/login/oauth2/code/DEMO.GOOGLE を足す
+# その Google アカウントで <Cloud Run の URL>/login/DEMO の「Google」から 1 回ログインする
+infra/db-vm/07_demo_google.sh pin                  # メールアドレスを消し、アカウント ID だけにする
+infra/db-vm/07_demo_google.sh remove               # やめるとき（ボタンと結び付けを消す）
+```
+
+OAuth の同意画面が「テスト中」のときは、そのアカウントがテストユーザーに入っている必要がある（NEEC でログインできているアカウントなら入っている）。
 
 ## メモ
 

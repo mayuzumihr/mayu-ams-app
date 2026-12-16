@@ -655,14 +655,15 @@ class UserController {
             return "redirect:/users/{userId}";
         }
         BulkDelete result = new BulkDelete();
-        List<String> demoCodes = users.findIdentities(user.tenant(), targetId).stream()
-                .filter(IdentityRow::demo).map(IdentityRow::idpCode).toList();
+        // デモ用のユーザーは、ログインの登録をどれも消させない（デモのボタンと、実演用に VM で結び付けた Google など。
+        // infra/db-vm/07_demo_google.sh。消されると、デモを試すほかの人や実演がログインできなくなる）
+        boolean demoUser = isDemoUser(user.tenant(), targetId);
         for (String code : codes) {
             String idpCode = users.findIdentityCode(user.tenant(), targetId, code).orElse(null);
             if (idpCode == null) {
                 result.skip(code, "登録がありません。");
-            } else if (demoCodes.contains(idpCode)) {
-                result.skip(code, "デモ用のログインの登録は削除できません。");
+            } else if (demoUser) {
+                result.skip(code, "デモ用のユーザーのログインの登録は削除できません。");
             } else if (user.userId().equalsIgnoreCase(targetId) && user.idpCode().equalsIgnoreCase(idpCode)) {
                 result.skip(code, "今ログインに使っている ID サービスのため、削除できませんでした。");
             } else if (users.removeIdentity(user.tenant(), targetId, idpCode)) {

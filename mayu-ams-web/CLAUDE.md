@@ -15,7 +15,8 @@
 - 方式が `DEMO` の ID サービス（`t_tenant_idp_types`）を `t_tenant_idps` に入れたテナントだけ、ログイン画面に「〜として試す」ボタンが出る（`DemoLoginController`）
 - ボタン 1 つ = `t_tenant_idps` の 1 行。ログインするユーザーは `t_user_identities` の `idp_subject = 'demo'` で結び付ける
 - **本物のユーザーがいるテナントには DEMO の行を入れない**（だれでもそのユーザーとしてログインできる）
-- デモ用のユーザーは、ユーザー管理の画面から役割の変更・削除・結び付きの削除ができない。DEMO はアカウント登録の欄と CSV ファイルの欄に出ない
+- デモ用のユーザーは、ユーザー管理の画面から役割の変更・削除・ログインの登録（どの ID サービスでも）の削除ができない。DEMO はアカウント登録の欄と CSV ファイルの欄に出ない
+- 実演用に、DEMO に Google のボタンを足し、持ち主の Google アカウントを `demo.admin` に結び付けられる（`../infra/db-vm/07_demo_google.sh`。設定は VM にだけ置き、リポジトリに書かない）
 - デモのテナント `DEMO` のデータは `../db/demo-data.sql`（架空。権限レベル 1〜6 のボタン）。毎晩 DB の VM で流し直す。テストは `DemoDataIntegrationTest`
 
 ## アクセスログ（2026-12-16）

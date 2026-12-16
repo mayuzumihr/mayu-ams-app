@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # VM 上で root として実行する（06_demo_reset.sh から呼ばれる）
 # デモのデータの SQL と、毎日流す systemd のタイマーを置く。何度実行してもよい
+# リセットのあとに、VM にだけある /usr/local/share/ams/demo-local.sql（07_demo_google.sh）があれば、それも流す
 set -euo pipefail
 : "${AMS_DB_NAME:?}" "${DEMO_RESET_TIME_JST:?}"
 [ "$(id -u)" -eq 0 ] || { echo "root で実行してください" >&2; exit 1; }
@@ -32,6 +33,9 @@ After=mysql.service
 Type=oneshot
 EnvironmentFile=/etc/default/ams-demo-reset
 ExecStart=/bin/sh -c 'mysql --default-character-set=utf8mb4 "$AMS_DB_NAME" < /usr/local/share/ams/demo-data.sql && echo "デモのデータを入れ直しました"'
+# VM にだけ置く追加の設定（実演用の Google のログイン。07_demo_google.sh が作る。リポジトリには入れない）。なければ何もしない
+# （systemd は $名前 を自分で置き換えるので、シェルの変数は使わずにパスをそのまま書く）
+ExecStart=/bin/sh -c '[ ! -f /usr/local/share/ams/demo-local.sql ] || { mysql --default-character-set=utf8mb4 "$AMS_DB_NAME" < /usr/local/share/ams/demo-local.sql && echo "VM の追加の設定（demo-local.sql）を流しました"; }'
 EOF2
 cat > /etc/systemd/system/ams-demo-reset.timer <<EOF2
 [Unit]
