@@ -135,8 +135,8 @@ class RoleSettingIntegrationTest extends IntegrationTestBase {
         // 選択肢は属性の定義から attr_no の順に作る（学生別は学生、講義別は講義の属性。テストの講義の属性は attr_no 3・4）。
         // 欄は学生別・講義別の 2 つだけ（2026-12-02 に 4 つから変えた）
         getAs("adm", ROLES).andExpect(status().isOk())
-                .andExpect(content().string(containsString("時限出席リスト【学生別】の属性レベル")))
-                .andExpect(content().string(containsString("時限出席リスト【講義別】の属性レベル")))
+                .andExpect(content().string(containsString("時限出席率リスト【学生別】の属性レベル")))
+                .andExpect(content().string(containsString("時限出席率リスト【講義別】の属性レベル")))
                 .andExpect(content().string(containsString("name=\"requiredAttrLevelStudentLists\"")))
                 .andExpect(content().string(containsString("name=\"requiredAttrLevelLectureLists\"")))
                 .andExpect(content().string(containsString("一括ダウンロード【講義ごと】の属性レベル")))

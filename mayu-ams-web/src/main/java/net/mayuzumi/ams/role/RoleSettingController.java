@@ -111,7 +111,7 @@ class RoleSettingController {
                 row("担当の講義（出席・実施日と時限・履修者・出席の CSV）", levels,
                         r -> r.can(Permission.OWN_LECTURES_EDIT) ? "変更" : "参照"),
                 row("見られる学生", levels, r -> r.can(Permission.ALL_STUDENTS_VIEW) ? "すべて" : "担当の講義の履修者"),
-                row("時限出席リストで数える講義", levels, r -> r.can(Permission.ALL_LECTURES_VIEW) ? "すべて" : "担当の講義"));
+                row("時限出席率リストで数える講義", levels, r -> r.can(Permission.ALL_LECTURES_VIEW) ? "すべて" : "担当の講義"));
     }
 
     private static CapabilityRow row(String name, List<Role> levels, Function<Role, String> mark) {
