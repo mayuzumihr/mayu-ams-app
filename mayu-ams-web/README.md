@@ -6,7 +6,7 @@ Spring Boot 4.1 / Java 25 / Thymeleaf / Spring JDBC（JdbcClient）/ Spring Sess
 ## 移したときに変えたこと
 
 - JDBC ドライバー：MariaDB Connector/J → MySQL Connector/J。接続先の既定は `mayu_ams_app`
-- テスト：Testcontainers の DB を `mysql:8.4` にし、表は `../ams-migrate/schema-mysql84.sql` から作る
+- テスト：Testcontainers の DB を `mysql:8.4` にし、表は `../db/schema-mysql84.sql` から作る
   （負荷の試験 `RateCsvLoadTest` は、MariaDB の連番の表 `seq_1_to_N` の代わりにビューを作る）
 - デプロイ：`deploy.sh`（`gcloud run deploy --source`）をやめ、GitHub Actions（`.github/workflows/mayu-ams-web-deploy.yml`）でイメージを作ってデプロイする
 - 開発用のログインのユーザー：匿名化したデータに合わせて `user00409`（システム管理者）

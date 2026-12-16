@@ -30,7 +30,7 @@ import net.mayuzumi.ams.tenant.CheckingTenantJdbc;
 import net.mayuzumi.ams.tenant.TestLogin;
 
 /**
- * 結合テストの土台。テスト用の MySQL 8.4（Testcontainers）に ams-migrate/schema-mysql84.sql で表を作り、
+ * 結合テストの土台。テスト用の MySQL 8.4（Testcontainers）に db/schema-mysql84.sql で表を作り、
  * テストのたびに src/test/resources/integration-data.sql のデータを入れ直す。
  * 画面の操作は MockMvc で、ログインしている人は TestLogin で決める。
  * アプリが実行する SQL は CheckingTenantJdbc で、すべての表がテナントで絞られているかを確かめる。
@@ -55,7 +55,7 @@ public abstract class IntegrationTestBase {
     @BeforeEach
     void resetDatabase() {
         if (!schemaCreated) {
-            new ResourceDatabasePopulator(new FileSystemResource("../ams-migrate/schema-mysql84.sql")).execute(dataSource);
+            new ResourceDatabasePopulator(new FileSystemResource("../db/schema-mysql84.sql")).execute(dataSource);
             schemaCreated = true;
         }
         new ResourceDatabasePopulator(new ClassPathResource("integration-data.sql")).execute(dataSource);

@@ -61,8 +61,8 @@ public final class TenantSqlChecker {
     private static final String TENANT_COLUMN = "tenant_code";
     private static final String TENANT_PARAM = "tenant";
 
-    /** ams-migrate/schema-mysql84.sql で tenant_code の列がない表（どのテナントにも共通の表） */
-    private static final Set<String> SHARED_TABLES = sharedTables(Path.of("../ams-migrate/schema-mysql84.sql"));
+    /** db/schema-mysql84.sql で tenant_code の列がない表（どのテナントにも共通の表） */
+    private static final Set<String> SHARED_TABLES = sharedTables(Path.of("../db/schema-mysql84.sql"));
 
     private TenantSqlChecker() {
     }

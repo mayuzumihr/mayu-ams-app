@@ -8,13 +8,13 @@ on:
   pull_request:
     paths:
       - mayu-ams-web/**
-      - ams-migrate/schema-mysql84.sql
+      - db/schema-mysql84.sql
       - .github/workflows/mayu-ams-web-deploy.yml
   push:
     branches: [main]
     paths:
       - mayu-ams-web/**
-      - ams-migrate/schema-mysql84.sql
+      - db/schema-mysql84.sql
       - .github/workflows/mayu-ams-web-deploy.yml
   workflow_dispatch:
 

@@ -10,17 +10,13 @@
 ## 構成
 
 - `ams-common/` : エンティティ、リポジトリ、共通処理
-- `ams-migrate/`: 旧 Cloud Shell プロジェクトから移した資料
-  - `schema-mysql84.sql` : **スキーマの正本**（MySQL 8.4 用）
-  - `old-schema.sql` : 元の MariaDB 11.8 のダンプ（参考用。編集しない。`.gitignore` 対象で Git 管理外）
-  - `cloudshell_inventory.sh` : Cloud Shell 環境の棚卸しスクリプト
+- `db/schema-mysql84.sql` : **スキーマの正本**（MySQL 8.4 用。旧 Cloud Shell プロジェクトの MariaDB 11.8 のスキーマを手直ししたもの）
 - `ams-db/`     : 将来の Flyway マイグレーション用（当面は使わない）
 - `mayu-ams-web/`: 出席登録の Web アプリ（neec-eiso-ams の `app/` を移したもの。2026-12-15）→ Cloud Run サービス `mayu-ams-web`（詳細は `mayu-ams-web/CLAUDE.md`）
 - `ams-web/`    : （予定。いまは `mayu-ams-web/` を使う）
 - `ams-trans/`  : UI なしのデータ転送バッチ → Cloud Run Jobs `ams-trans`
 - `infra/db-vm/`: 試作用 DB（GCE の VM 上の MySQL 8.4）の構築スクリプト。使い方は同じフォルダーの README.md
 - `infra/cloud-run/`: Cloud Run と GitHub Actions からのデプロイの準備スクリプト。使い方は同じフォルダーの README.md
-- `ams-migrate/neec-eiso-ams/`: 移行元アプリの作業コピー（`.gitignore` 対象。読むだけで、変更・コミットしない）
 
 ## 技術スタック
 
@@ -35,7 +31,7 @@
 
 ## ルール
 
-- 当面 Flyway は使わない。スキーマ変更は `ams-migrate/schema-mysql84.sql` を直接編集する
+- 当面 Flyway は使わない。スキーマ変更は `db/schema-mysql84.sql` を直接編集する
   - テーブルは外部キーの依存順に並べる（参照先を先に書く）
   - MySQL 8.4 で警告が出ない書き方にする（整数型の表示幅は書かない、真偽値は `BOOLEAN`、JSON は `JSON` 型）
   - Flyway を導入するときは、その時点の `schema-mysql84.sql` を `V1__init.sql` にする

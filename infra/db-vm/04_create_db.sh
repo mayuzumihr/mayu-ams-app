@@ -46,6 +46,6 @@ cat <<EOF
   # ターミナル 1
   gcloud --project=$PROJECT compute start-iap-tunnel $VM_NAME 3306 --local-host-port=localhost:13306 --zone=$ZONE
   # ターミナル 2
-  mysql -h 127.0.0.1 -P 13306 -u $DB_USER -p $DB_NAME < ams-migrate/schema-mysql84.sql
+  mysql -h 127.0.0.1 -P 13306 -u $DB_USER -p $DB_NAME < db/schema-mysql84.sql
   （パスワード: gcloud --project=$PROJECT secrets versions access latest --secret=$DB_SECRET）
 EOF

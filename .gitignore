@@ -29,7 +29,3 @@ old-schema.sql
 
 # Claude Code (personal settings only; project settings are committed)
 .claude/settings.local.json
-
-# 移行元アプリの一式（neec-eiso-ams の作業コピー。中に別の Git リポジトリと非公開の文書がある）。
-# 必要なものは mayu-ams-web/ などに移してからコミットする
-ams-migrate/neec-eiso-ams/
