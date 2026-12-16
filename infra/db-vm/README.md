@@ -101,6 +101,18 @@ systemctl status ams-demo-reset.service; systemctl list-timers ams-demo-reset.ti
 
 - リセットのあとに、VM にだけ置く `/usr/local/share/ams/demo-local.sql`（`07` が作る）があれば、それも流す
 
+自動実行の有効・無効の切り替え（`demo_reset_timer.sh`。時刻は変えない）：
+
+```bash
+infra/db-vm/demo_reset_timer.sh status    # 有効か、前回・次回の実行、最近の結果
+infra/db-vm/demo_reset_timer.sh disable   # 止める（訪問者の変更が元に戻らなくなる）
+infra/db-vm/demo_reset_timer.sh enable    # 再開する（止めているあいだに時刻を過ぎていれば、すぐに 1 回流れる）
+infra/db-vm/demo_reset_timer.sh run-now   # 有効・無効に関係なく、今すぐ 1 回流す
+```
+
+- 時刻を変えるときは、`config.sh` の `DEMO_RESET_TIME_JST` を直して `06` を実行する（VM のファイルを手で直すと、次の `06` で上書きされる）
+- `06` を実行し直すと、タイマーは有効に戻る
+
 ## デモ用のテナントの Google のログイン（`07_demo_google.sh`。実演用）
 
 面接などで、Google アカウントでのシングルサインオンを実演するための設定。DEMO のログイン画面に「Google（登録したアカウントだけ）」のボタンを足し、
