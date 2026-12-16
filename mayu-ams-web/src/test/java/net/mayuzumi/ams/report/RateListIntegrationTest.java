@@ -71,15 +71,15 @@ class RateListIntegrationTest extends IntegrationTestBase {
     void menuIsShownToEveryone() throws Exception {
         for (String user : new String[] { "adm", "stf", "mgr", "tch" }) {
             getAs(user, "/").andExpect(content().string(containsString("href=\"/lists\"")))
-                    .andExpect(content().string(containsString("時限出席リスト 【学生別 / 講義全体】")))
-                    .andExpect(content().string(containsString("時限出席リスト 【講義別 / 学生全体】")))
-                    .andExpect(content().string(containsString("時限出席リスト 【講義別 / 学生ごと】")));
+                    .andExpect(content().string(containsString("時限出席率リスト 【学生別 / 講義全体】")))
+                    .andExpect(content().string(containsString("時限出席率リスト 【講義別 / 学生全体】")))
+                    .andExpect(content().string(containsString("時限出席率リスト 【講義別 / 学生ごと】")));
             getAs(user, "/lists").andExpect(status().isOk())
                     .andExpect(content().string(containsString("href=\"/lists/student-lectures\"")));
         }
         // メニュー画面は学生別・講義別に分け、リンクは短い名前だけ（ヘッダーのサブメニューにも同じリンクがあるので、見出しより後ろで探す）
         String menu = getAs("tch", "/lists").andReturn().getResponse().getContentAsString();
-        assertThat(menu).contains("<h1>時限出席リスト</h1>");
+        assertThat(menu).contains("<h1>時限出席率リスト</h1>");
         // 上部メニューの名前は「リスト作成」（2026-12-02 に「リスト」から変えた）。トップ画面のカードとリストの画面の戻るリンクも同じ
         assertThat(menu).contains("<a href=\"/lists\">リスト作成</a>");
         getAs("tch", "/").andExpect(content().string(containsString("<span class=\"home-card-title\">リスト作成</span>")));
