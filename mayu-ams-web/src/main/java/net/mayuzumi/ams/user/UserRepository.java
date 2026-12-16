@@ -47,9 +47,10 @@ class UserRepository {
      * @param idpSubject  結び付いたアカウント ID（まだ結び付いていなければ {@code null}）
      * @param linkedAt    結び付いた日時（なければ {@code null}）
      * @param lastLoginAt 最後にログインした日時（なければ {@code null}）
+     * @param demo        デモ用のログイン（方式が DEMO の ID サービス）の登録なら {@code true}。画面からは削除できない
      */
     record IdentityRow(String idpCode, String idpName, String matchValue, String idpSubject,
-            LocalDateTime linkedAt, LocalDateTime lastLoginAt) {
+            LocalDateTime linkedAt, LocalDateTime lastLoginAt, boolean demo) {
     }
 
     /**
@@ -425,9 +426,11 @@ class UserRepository {
      */
     List<IdentityRow> findIdentities(TenantContext tenant, String userId) {
         return db.sql(tenant, """
-                SELECT ui.idp_code, ti.idp_name, ui.match_value, ui.idp_subject, ui.linked_at, ui.last_login_at
+                SELECT ui.idp_code, ti.idp_name, ui.match_value, ui.idp_subject, ui.linked_at, ui.last_login_at,
+                       (tt.protocol = 'DEMO') AS demo
                   FROM t_user_identities ui
                   JOIN t_tenant_idps ti ON ti.tenant_code = ui.tenant_code AND ti.idp_code = ui.idp_code
+                  JOIN t_tenant_idp_types tt ON tt.idp_type = ti.idp_type
                  WHERE ui.tenant_code = :tenant AND ui.user_id = :userId
                  ORDER BY ti.display_order, ui.idp_code
                 """)
@@ -465,17 +468,21 @@ class UserRepository {
     }
 
     /**
-     * テナントの ID サービスを読む。
+     * テナントの ID サービスのうち、画面と CSV ファイルでアカウントを登録できるものを読む。
+     *
+     * <p>デモ用のログイン（方式が DEMO）は入れない。デモ用のユーザーとの結び付きは、デモのデータ（DB）でだけ作る
+     * （デモを試す人が、ほかのユーザーにデモ用のログインを付けたり、CSV ファイルの欄を見たりしないように）。
      *
      * @param tenant ログインしている人のテナント
      * @return ID サービス（表示順）
      */
     List<IdpItem> findIdps(TenantContext tenant) {
         return db.sql(tenant, """
-                SELECT idp_code, idp_name, match_type, match_claim
-                  FROM t_tenant_idps
-                 WHERE tenant_code = :tenant
-                 ORDER BY display_order, idp_code
+                SELECT ti.idp_code, ti.idp_name, ti.match_type, ti.match_claim
+                  FROM t_tenant_idps ti
+                  JOIN t_tenant_idp_types tt ON tt.idp_type = ti.idp_type
+                 WHERE ti.tenant_code = :tenant AND tt.protocol <> 'DEMO'
+                 ORDER BY ti.display_order, ti.idp_code
                 """)
                 .query(IdpItem.class)
                 .list();

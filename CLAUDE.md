@@ -11,6 +11,8 @@
 
 - `ams-common/` : エンティティ、リポジトリ、共通処理
 - `db/schema-mysql84.sql` : **スキーマの正本**（MySQL 8.4 用。旧 Cloud Shell プロジェクトの MariaDB 11.8 のスキーマを手直ししたもの）
+- `db/demo-data.sql` : ポートフォリオ用のデモのテナント DEMO の架空データ（毎晩 DB の VM で流し直す。`infra/db-vm/06_demo_reset.sh`）
+- `db/patches/` : 作成済みの DB にスキーマの変更を当てる SQL（何度流してもよいもの。`schema-mysql84.sql` の変更と同じ内容）
 - `ams-db/`     : 将来の Flyway マイグレーション用（当面は使わない）
 - `mayu-ams-web/`: 出席登録の Web アプリ（neec-eiso-ams の `app/` を移したもの。2026-12-15）→ Cloud Run サービス `mayu-ams-web`（詳細は `mayu-ams-web/CLAUDE.md`）
 - `ams-web/`    : （予定。いまは `mayu-ams-web/` を使う）

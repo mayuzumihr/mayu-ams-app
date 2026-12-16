@@ -202,6 +202,10 @@ html.busy, html.busy * { cursor: wait !important; }
 .idp-button:hover { background: var(--bg-alt); }
 .idp-button { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .idp-icon { flex: none; width: 20px; height: 20px; }
+/* デモ用のボタン（フォームの送信ボタン。リンクのボタンと同じ見た目にする） */
+.demo-login { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.demo-login h2 { margin: 0 0 4px; font-size: 1rem; }
+.idp-button.idp-demo { width: 100%; font: inherit; font-weight: bold; cursor: pointer; }
 /* メッセージ（青）・注意（.warning。橙）・エラー（.error。赤）。左に太い線 */
 .message { padding: 8px 12px; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 6px; background: #eef4fc; }
 .add-students { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 12px; }

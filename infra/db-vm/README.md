@@ -35,6 +35,7 @@ infra/db-vm/02_create_vm.sh     # サービスアカウント、内部 IP、デ�
 infra/db-vm/03_install_mysql.sh # ディスクのマウント、MySQL 8.4 のインストールと設定
 infra/db-vm/04_create_db.sh     # パスワード（Secret Manager）、DB、アプリ用ユーザー
 infra/db-vm/05_backup.sh        # バックアップ（スナップショットのスケジュール、mysqldump を Cloud Storage へ）
+infra/db-vm/06_demo_reset.sh    # デモ用のテナント（DEMO）のデータを入れ、毎日元に戻すタイマー
 ```
 
 `04` の最後に、スキーマを適用する方法（IAP トンネル + `mysql`）が表示される。
@@ -71,6 +72,22 @@ gcloud --project=mayu-ams-proto-stg storage cp gs://mayu-ams-proto-stg-db-backup
 gcloud --project=mayu-ams-proto-stg compute scp <ファイル名> ams-db:~ --zone=asia-northeast1-b --tunnel-through-iap
 # VM で（MySQL のダンプは表ごとに DROP → CREATE → INSERT する）
 zcat ~/<ファイル名> | sudo mysql mayu_ams_app && rm ~/<ファイル名>
+```
+
+## デモ用のテナントのリセット（`06_demo_reset.sh`）
+
+ポートフォリオとして公開するデモ（ログイン画面 `/login/DEMO`、権限レベルごとのボタン）のデータを、毎日元に戻す。
+
+- データは `db/demo-data.sql`（すべて架空）。DEMO テナントの行だけを消して入れ直す（ほかのテナントには触れない）
+- 毎日 4:00（日本時間。`config.sh` の `DEMO_RESET_TIME_JST`）に VM の systemd タイマー `ams-demo-reset.timer` で流す
+- 1 つのトランザクションで流すので、失敗すれば何も変わらない
+- `db/demo-data.sql` を直したら、`06` を実行し直す（VM の SQL が新しくなり、すぐに 1 回流す）
+- 方式 DEMO がまだない DB には、先に `db/patches/2026-12-16-demo-idp-type.sql` を流す（`06` が流す）
+
+確認（VM で）：
+
+```bash
+systemctl status ams-demo-reset.service; systemctl list-timers ams-demo-reset.timer
 ```
 
 ## メモ
