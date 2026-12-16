@@ -2,13 +2,19 @@ name: mayu-ams-app
 
 services:
   app:
-    image: mcr.microsoft.com/devcontainers/java:25
+    # JDK は devcontainer.json の Feature で入れるので、JDK を含まないベースイメージを使う。
+    # Debian 13 (trixie) では docker-in-docker の moby が使えないため Ubuntu 24.04 にする
+    image: mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+    env_file:
+      # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET など（リポジトリ直下。.gitignore で除外）
+      - path: ../.env.local
+        required: false
     volumes:
       - ..:/workspaces/mayu-ams-app:cached
       - claude-config:/home/vscode/.claude
       - m2-cache:/home/vscode/.m2
-      # gh のログイン情報（作り直してもログインしたままにする）
-      - gh-config:/home/vscode/.config/gh
+      # コンテナ用の gcloud のログイン状態（ホストの ~/.config/gcloud はマウントしない）
+      - gcloud-config:/home/vscode/.config/gcloud
     environment:
       CLAUDE_CONFIG_DIR: /home/vscode/.claude
       SPRING_PROFILES_ACTIVE: local
@@ -20,18 +26,15 @@ services:
     command: sleep infinity
     depends_on:
       - db
-    env_file:
-      - path: ../.env.local
-        required: false
 
   db:
     image: mysql:8.4
+    # タイムゾーンは指定しない（UTC）。本番の Cloud SQL と同じにする
     environment:
       MYSQL_DATABASE: mayu_ams_app
       MYSQL_USER: mayu_ams_app
       MYSQL_PASSWORD: localdev
       MYSQL_ROOT_PASSWORD: localroot
-      TZ: Asia/Tokyo
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_0900_ai_ci
@@ -41,5 +44,5 @@ services:
 volumes:
   claude-config:
   m2-cache:
-  gh-config:
+  gcloud-config:
   db-data:
