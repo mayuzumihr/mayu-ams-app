@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title} + ' - 出席管理'">出席管理</title>
+  <!--/* タブのアイコン（SVG が使えないブラウザーは favicon.ico。どちらもログインの前でも見られる） */-->
+  <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+  <link rel="icon" th:href="@{/favicon.ico}" sizes="16x16 32x32 48x48">
   <!--/* Pico CSS（版を固定してアプリの中に置く。CDN は使わない）のあとに、このアプリの上書き（app.css）を読む */-->
   <link rel="stylesheet" th:href="@{/css/pico-2.1.1.min.css}">
   <link rel="stylesheet" th:href="@{/css/app.css}">

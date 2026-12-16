@@ -15,6 +15,16 @@ import net.mayuzumi.ams.IntegrationTestBase;
 class LoginPageIntegrationTest extends IntegrationTestBase {
 
     @Test
+    void faviconIsServedBeforeLogin() throws Exception {
+        // ログインしていなくても、タブのアイコンを返す（ログイン画面へ転送しない）
+        mvc.perform(get("/favicon.ico")).andExpect(status().isOk());
+        mvc.perform(get("/favicon.svg")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<svg")));
+        mvc.perform(get("/login/NEEC")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">")));
+    }
+
+    @Test
     void googleButtonShowsIcon() throws Exception {
         // ログインの前（認証なし）で、ボタンに Google のアイコンが出る
         mvc.perform(get("/login/NEEC")).andExpect(status().isOk())
