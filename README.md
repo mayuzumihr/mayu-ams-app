@@ -66,6 +66,222 @@ flowchart LR
 | CI/CD | GitHub Actions：プル リクエストでテスト、`main` へのマージでテストのあと Cloud Run にデプロイ（Workload Identity 連携） |
 | 開発環境 | Dev Container（Java と MySQL のコンテナ） |
 
+### DB（ER 図）
+
+MySQL 8.4。テナントごとのデータの表はどれも `tenant_code` を持ち、アクセスログ以外は主キーの先頭に置いて分けている（ID サービスの種類 `t_tenant_idp_types` だけはテナントで共通）。
+スキーマの正本は [`db/schema-mysql84.sql`](db/schema-mysql84.sql)。
+
+<!-- er:start -->
+<!-- db/tools/er_diagram.py が db/schema-mysql84.sql から作る。手で直さない -->
+
+#### テナント・ログイン・ユーザー
+
+```mermaid
+erDiagram
+  t_tenants ||--o{ t_tenant_idps : "tenant_code"
+  t_tenant_idp_types ||--o{ t_tenant_idps : "idp_type"
+  t_tenants ||--o{ t_user_roles : "tenant_code"
+  t_user_roles ||--o{ t_users : "role_code"
+  t_tenant_idps ||--o{ t_user_identities : "idp_code"
+  t_users ||--o{ t_user_identities : "user_id"
+  t_tenants ||--o{ t_access_logs : "tenant_code"
+  t_tenants {
+    varchar tenant_code PK "テナントコード"
+    varchar tenant_name "テナント名"
+    varchar student_code_lengths "学籍番号の使える文字数（例：8,9。ALL はすべて）"
+    varchar lecture_code_lengths "講義コードの使える文字数（例：8,9,10,11。ALL はすべて）"
+    tinyint lecture_period_max_value "講義の時限の最大番号"
+    char unrecorded_status_code "未入力の出席区分コード"
+    varchar logo_dir_name "ロゴのサブディレクトリー名"
+    varchar logo_file_name "ロゴのファイル名"
+  }
+  t_tenant_idp_types {
+    varchar idp_type PK "ID サービスの種類"
+    varchar idp_type_name "種類の名前"
+    varchar protocol "方式（OIDC / SAML / DEMO）"
+    varchar icon_name "ボタンのアイコン"
+  }
+  t_tenant_idps {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar idp_code PK "ID サービスコード"
+    varchar idp_type FK "ID サービスの種類"
+    varchar idp_name "ボタンの表示名"
+    tinyint display_order "表示順"
+    varchar issuer_uri "issuer の URI（SAML はメタデータの URI）"
+    varchar client_id "クライアント ID"
+    varchar client_secret_name "クライアントシークレットのシークレット名"
+    varchar scopes "スコープ（空白区切り）"
+    varchar subject_claim "アカウント ID の項目"
+    varchar match_type "初回照合の方法（CLAIM / SUBJECT）"
+    varchar match_claim "初回照合の項目"
+    json settings "追加の設定"
+  }
+  t_user_roles {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar role_code PK "立場コード"
+    varchar role_name "立場の名前"
+    tinyint permission_level "権限レベル（1〜6。小さいほど強い）"
+    boolean manages_instructors "講義担当者を操作できる"
+    boolean assignable_as_instructor "講義を担当することができる"
+    tinyint required_attr_level_student_lists "学生別の出席率リスト（①②）で指定する属性（attr_no 1〜この値。0 は指定なし）"
+    tinyint required_attr_level_lecture_lists "講義別の出席率リスト（③④）で指定する属性"
+    tinyint required_attr_level_bulk_download "ファイル操作の出席の一括ダウンロード【講義ごと】で指定する属性（講義の attr_no）"
+    tinyint required_attr_level_bulk_download_students "ファイル操作の出席の一括ダウンロード【学生ごと】で指定する属性（学生の attr_no）"
+    tinyint display_order "表示順"
+  }
+  t_users {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar user_id PK "ユーザーID"
+    varchar role_code FK "立場コード"
+    varchar family_name "氏名（姓）"
+    varchar given_name "氏名（名）"
+    varchar family_name_kana "氏名（姓のフリガナ）"
+    varchar given_name_kana "氏名（名のフリガナ）"
+    varchar short_name "略称"
+    varchar email "メールアドレス（連絡用）"
+    datetime last_accessed_at "最終アクセス日時"
+  }
+  t_user_identities {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar user_id PK,FK "ユーザーID"
+    varchar idp_code PK,FK "ID サービスコード"
+    varchar match_value "初回照合の値"
+    varchar idp_subject "ID サービスのアカウント ID"
+    datetime linked_at "結び付けた日時"
+    datetime last_login_at "最終ログイン日時"
+  }
+  t_access_logs {
+    bigint log_id PK "ログ ID"
+    varchar tenant_code FK "テナントコード"
+    datetime accessed_at "日時"
+    char session_hash "セッションの印（セッション ID の SHA-256 の先頭。訪問ごとに数えるため。元の ID には戻せない）"
+    varchar user_id "ユーザーID（ユーザーを削除しても残すので、外部キーにしない）"
+    varchar role_code "そのときの立場コード"
+    varchar idp_code "ログインに使った ID サービスコード"
+    varchar event_type "種類（LOGIN / VIEW / CHANGE）"
+    varchar http_method "HTTP のメソッド"
+    varchar path_pattern "画面（URL の形。/students/{studentCode} のように、学籍番号などの値は入れない）"
+    smallint http_status "HTTP の状態コード"
+  }
+```
+
+#### 出席（属性・学生・講義・履修）
+
+この図では t_tenants への線を省いている（どの表も tenant_code で t_tenants を参照する）。t_users はキーだけを書いている。
+
+```mermaid
+erDiagram
+  t_attribute_nodes |o--o{ t_attribute_nodes : "parent_node_code"
+  t_attribute_values ||--o{ t_attribute_nodes : "value_code"
+  t_attribute_values |o--o{ t_student_attributes : "attr_01〜10"
+  t_students ||--o{ t_student_attributes : "student_code"
+  t_attribute_values |o--o{ t_lecture_attributes : "attr_01〜10"
+  t_lectures ||--o{ t_lecture_attributes : "lecture_code"
+  t_lectures ||--o{ t_lecture_instructors : "lecture_code"
+  t_users ||--o{ t_lecture_instructors : "user_id"
+  t_lectures ||--o{ t_lecture_periods : "lecture_code"
+  t_lecture_attributes ||--o{ t_enrollments : "lecture_code, fiscal_year"
+  t_student_attributes ||--o{ t_enrollments : "student_code, fiscal_year"
+  t_enrollments ||--o{ t_attendances : "student_code, lecture_code"
+  t_lecture_periods ||--o{ t_attendances : "lecture_code, lecture_date, period_no"
+  t_attendance_statuses ||--o{ t_attendances : "status_code"
+  t_attribute_definitions {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar target_type PK "対象の種類（STUDENT / LECTURE）"
+    tinyint attr_no PK "属性番号"
+    varchar attr_name "属性名"
+    tinyint value_set_no "選択肢の属性番号"
+    tinyint display_order "表示順"
+  }
+  t_attribute_values {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar value_code PK "選択肢コード"
+    tinyint value_set_no "選択肢の属性番号"
+    varchar value_name "選択肢名"
+    smallint display_order "表示順"
+  }
+  t_attribute_nodes {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar node_code PK "ノードコード"
+    varchar parent_node_code FK "親ノードコード（最上位は NULL）"
+    varchar value_code FK "選択肢コード"
+    smallint display_order "表示順（兄弟の中での順）"
+  }
+  t_students {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar student_code PK "学籍番号"
+    varchar family_name "氏名（姓）"
+    varchar given_name "氏名（名）"
+    varchar family_name_kana "氏名（姓のフリガナ）"
+    varchar given_name_kana "氏名（名のフリガナ）"
+    varchar note "備考（改行を使える。なければ NULL）"
+  }
+  t_student_attributes {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar student_code PK,FK "学籍番号"
+    smallint fiscal_year PK "年度（年度を管理しないテナントは 0）"
+    varchar attr_01_10 FK "属性の値（attr_01〜attr_10）"
+  }
+  t_lectures {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar lecture_code PK "講義コード"
+    varchar lecture_name "講義名"
+    varchar note "備考（改行を使える。なければ NULL）"
+  }
+  t_lecture_attributes {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar lecture_code PK,FK "講義コード"
+    smallint fiscal_year PK "年度（年度を管理しないテナントは 0）"
+    varchar attr_01_10 FK "属性の値（attr_01〜attr_10）"
+  }
+  t_users {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar user_id PK "ユーザーID"
+    varchar role_code FK "立場コード"
+  }
+  t_lecture_instructors {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar lecture_code PK,FK "講義コード"
+    varchar user_id PK,FK "ユーザーID"
+  }
+  t_lecture_periods {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar lecture_code PK,FK "講義コード"
+    date lecture_date PK "実施日"
+    tinyint period_no PK "時限"
+  }
+  t_enrollments {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar student_code PK,FK "学籍番号"
+    varchar lecture_code PK,FK "講義コード"
+    smallint fiscal_year FK "年度（年度を管理しないテナントは 0）"
+    date enrolled_on "履修登録日"
+  }
+  t_attendance_statuses {
+    varchar tenant_code PK,FK "テナントコード"
+    char status_code PK "出席区分コード"
+    varchar status_name "出席区分名"
+    boolean counts_as_required "出席すべき時限に数える"
+    boolean counts_as_attended "出席として数える"
+    boolean counts_as_absent "欠席として数える"
+    boolean counts_as_late "遅刻として数える"
+    boolean counts_as_early "早退として数える"
+    boolean counts_as_unrecorded "未入力として扱う"
+    char display_color "表示色（#RRGGBB。NULL は色なし）"
+    tinyint display_order "表示順"
+  }
+  t_attendances {
+    varchar tenant_code PK,FK "テナントコード"
+    varchar lecture_code PK,FK "講義コード"
+    date lecture_date PK,FK "実施日"
+    tinyint period_no PK,FK "時限"
+    varchar student_code PK,FK "学籍番号"
+    char status_code FK "出席区分コード"
+    datetime recorded_at "記録日時"
+  }
+```
+<!-- er:end -->
+
 ## リポジトリの中身
 
 | パス | 内容 |
