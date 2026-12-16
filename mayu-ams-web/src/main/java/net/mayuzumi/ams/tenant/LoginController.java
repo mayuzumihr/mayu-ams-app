@@ -135,7 +135,7 @@ class LoginController {
     /**
      * テナントのログイン画面（{@code GET /login/{テナントコード}}）。
      *
-     * <p>テナントの OIDC の ID サービスのボタンを並べ、次に {@code /login} を開いたときのためにテナントコードを cookie に入れる（期限は {@code ams.cookie.tenant.max-age}。今は 1 年）。
+     * <p>テナントの OIDC の ID サービスのボタンと、デモ用のボタン（方式が DEMO のもの）を並べ、次に {@code /login} を開いたときのためにテナントコードを cookie に入れる（期限は {@code ams.cookie.tenant.max-age}。今は 1 年）。
      *
      * @param tenantCode テナントコード（URL）
      * @param expired    ログインが切れたため戻したときの印（{@code ?expired=1}。あれば「ログインが切れたため…」を出す。なければ {@code null}）
@@ -152,11 +152,18 @@ class LoginController {
             @RequestParam(name = LoginFailureHandler.FAILED_PARAM, required = false) String failed,
             HttpServletRequest request, HttpServletResponse response, Model model) {
         TenantContext tenant = tenants.findByCode(tenantCode).orElseThrow(NotFoundException::new);
-        List<LoginButton> buttons = idps.findAll(tenant).stream()
+        List<IdpConfig> all = idps.findAll(tenant);
+        List<LoginButton> buttons = all.stream()
                 .filter(IdpConfig::isOidc)
                 .map(idp -> new LoginButton(idp.idpName(), idp.idpType(),
                         "/oauth2/authorization/" + DbClientRegistrationRepository.registrationId(tenant, idp.idpCode()),
                         iconUrl(idp.iconName())))
+                .toList();
+        // デモ用のボタン（DemoLoginController。押すと POST するので、リンクではなくフォームにする）
+        List<LoginButton> demoButtons = all.stream()
+                .filter(IdpConfig::isDemo)
+                .map(idp -> new LoginButton(idp.idpName(), idp.idpType(),
+                        "/login/" + tenant.tenantCode() + "/demo/" + idp.idpCode(), null))
                 .toList();
         ResponseCookie cookie = ResponseCookie.from(TENANT_COOKIE, tenant.tenantCode())
                 .path("/")
@@ -172,6 +179,7 @@ class LoginController {
                 .map(logo -> logoUrl(logo.logoDirName(), logo.logoFileName()))
                 .orElse(null));
         model.addAttribute("buttons", buttons);
+        model.addAttribute("demoButtons", demoButtons);
         model.addAttribute("expired", expired != null);
         model.addAttribute("failed", failed != null);
         return "login/tenant";

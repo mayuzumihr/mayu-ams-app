@@ -28,6 +28,7 @@ import net.mayuzumi.ams.tenant.RoleDirectory;
 import net.mayuzumi.ams.tenant.TenantCalendar;
 import net.mayuzumi.ams.tenant.TenantContext;
 import net.mayuzumi.ams.user.UserRepository.CreateResult;
+import net.mayuzumi.ams.user.UserRepository.IdentityRow;
 import net.mayuzumi.ams.user.UserRepository.IdpItem;
 import net.mayuzumi.ams.user.UserRepository.NewIdentity;
 import net.mayuzumi.ams.web.BulkDelete;
@@ -489,7 +490,10 @@ class UserController {
         model.addAttribute("roles", roles.findAll(tenant));
         model.addAttribute("self", user.userId().equalsIgnoreCase(target.userId()));
         model.addAttribute("loginIdp", user.idpCode());
-        model.addAttribute("identities", users.findIdentities(tenant, userId));
+        List<IdentityRow> identities = users.findIdentities(tenant, userId);
+        model.addAttribute("identities", identities);
+        // デモ用のログインが結び付いたユーザー：役割の変更と削除をさせない（デモを試すほかの人がログインできなくなるため）
+        model.addAttribute("demoUser", identities.stream().anyMatch(IdentityRow::demo));
         model.addAttribute("idps", users.findIdps(tenant));
         model.addAttribute("lectureCount", users.countLectures(tenant, userId));
         return "users/detail";
@@ -529,6 +533,9 @@ class UserController {
         if (error.isEmpty() && user.userId().equalsIgnoreCase(current.userId()) && !target.role().is(current.role())) {
             error = Optional.of("自分自身の役割は変えられません。");
         }
+        if (error.isEmpty() && !target.role().is(current.role()) && isDemoUser(user.tenant(), current.userId())) {
+            error = Optional.of("デモ用のユーザーの役割は変えられません。");
+        }
         if (error.isEmpty()) {
             users.update(user.tenant(), target);
         }
@@ -560,6 +567,10 @@ class UserController {
         String targetId = users.findById(user.tenant(), userId).orElseThrow(NotFoundException::new).userId();
         if (user.userId().equalsIgnoreCase(targetId)) {
             redirect.addFlashAttribute("message", "自分自身は削除できません。");
+            return "redirect:/users/{userId}";
+        }
+        if (isDemoUser(user.tenant(), targetId)) {
+            redirect.addFlashAttribute("message", "デモ用のユーザーは削除できません。");
             return "redirect:/users/{userId}";
         }
         return switch (users.remove(user.tenant(), targetId)) {
@@ -644,10 +655,14 @@ class UserController {
             return "redirect:/users/{userId}";
         }
         BulkDelete result = new BulkDelete();
+        List<String> demoCodes = users.findIdentities(user.tenant(), targetId).stream()
+                .filter(IdentityRow::demo).map(IdentityRow::idpCode).toList();
         for (String code : codes) {
             String idpCode = users.findIdentityCode(user.tenant(), targetId, code).orElse(null);
             if (idpCode == null) {
                 result.skip(code, "登録がありません。");
+            } else if (demoCodes.contains(idpCode)) {
+                result.skip(code, "デモ用のログインの登録は削除できません。");
             } else if (user.userId().equalsIgnoreCase(targetId) && user.idpCode().equalsIgnoreCase(idpCode)) {
                 result.skip(code, "今ログインに使っている ID サービスのため、削除できませんでした。");
             } else if (users.removeIdentity(user.tenant(), targetId, idpCode)) {
@@ -659,6 +674,11 @@ class UserController {
         redirect.addFlashAttribute("message", result.message(result.removedCount()
                 + " 件の ID サービスのアカウントの登録を削除しました。そのアカウントではログインできなくなります。"));
         return "redirect:/users/{userId}";
+    }
+
+    // デモ用のログイン（方式が DEMO の ID サービス）が結び付いたユーザーか（役割の変更・削除をさせない）
+    private boolean isDemoUser(TenantContext tenant, String userId) {
+        return users.findIdentities(tenant, userId).stream().anyMatch(IdentityRow::demo);
     }
 
     /**

@@ -8,7 +8,7 @@ package net.mayuzumi.ams.tenant;
  *
  * @param idpCode              ID サービスのコード（{@code idp_code}。テナントの中で一意）
  * @param idpType              ID サービスの種類（{@code idp_type}。GOOGLE など）
- * @param protocol             方式（{@code t_tenant_idp_types.protocol}。OIDC か SAML）
+ * @param protocol             方式（{@code t_tenant_idp_types.protocol}。OIDC、SAML、デモ用の DEMO）
  * @param idpName              ログイン画面のボタンの表示名（{@code idp_name}）
  * @param displayOrder         ボタンの表示順（{@code display_order}）
  * @param issuerUri            issuer の URI（{@code issuer_uri}。SAML はメタデータの URI）
@@ -34,6 +34,15 @@ record IdpConfig(String idpCode, String idpType, String protocol, String idpName
      */
     boolean isOidc() {
         return "OIDC".equals(protocol);
+    }
+
+    /**
+     * デモ用の ID サービスかを判定する。
+     *
+     * @return 方式が DEMO なら {@code true}（ID サービスを使わず、決まったユーザーとしてログインさせる。{@link DemoLoginController}）
+     */
+    boolean isDemo() {
+        return "DEMO".equals(protocol);
     }
 
     /**

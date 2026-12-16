@@ -11,8 +11,8 @@
   <p class="error" th:if="${expired}">ログインが切れたため、前の画面の操作は行われませんでした。もう一度ログインしてください。</p>
   <!--/* ID サービスでのログインを完了できなかったとき（?failed=1。LoginFailureHandler。登録されていないアカウントは、別の「利用できません」の画面） */-->
   <p class="error" th:if="${failed}">ログインを完了できませんでした。もう一度ログインしてください。</p>
-  <p class="note">アカウントを選んでログインしてください。</p>
-  <div class="idp-buttons">
+  <p class="note" th:unless="${buttons.isEmpty()}">アカウントを選んでログインしてください。</p>
+  <div class="idp-buttons" th:unless="${buttons.isEmpty()}">
     <a th:each="b : ${buttons}" class="idp-button" th:classappend="${'idp-' + #strings.toLowerCase(b.idpType())}"
        th:href="${b.url()}">
       <!--/* アイコンは飾り（ボタンの文字で ID サービスがわかる）なので、代わりの文字は空にする */-->
@@ -21,7 +21,17 @@
       <span th:text="${b.name()}">ID サービス</span>
     </a>
   </div>
-  <p th:if="${buttons.isEmpty()}">ログインの方法が設定されていません。システムの管理者に連絡してください。</p>
+  <!--/* デモ用のボタン（方式が DEMO の ID サービス。DemoLoginController）。押すとアカウントを選ばずにログインする */-->
+  <section th:unless="${demoButtons.isEmpty()}" class="demo-login">
+    <h2>デモ用のアカウントで試す</h2>
+    <p class="note">アカウントの登録は要りません。データは架空のもので、定期的に元に戻します。</p>
+    <div class="idp-buttons">
+      <form th:each="b : ${demoButtons}" method="post" th:action="@{${b.url()}}">
+        <button type="submit" class="idp-button idp-demo" th:text="${b.name()}">管理者として試す</button>
+      </form>
+    </div>
+  </section>
+  <p th:if="${buttons.isEmpty() and demoButtons.isEmpty()}">ログインの方法が設定されていません。システムの管理者に連絡してください。</p>
 </main>
 </body>
 </html>

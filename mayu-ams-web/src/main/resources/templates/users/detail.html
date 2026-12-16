@@ -10,10 +10,10 @@
 
   <h2>ユーザーの情報</h2>
   <form method="post" class="form" th:action="@{/users/{id}(id=${target.userId()})}">
-    <label><span th:text="${self} ? '役割（自分自身の役割は変えられません）' : '役割'">役割</span>
+    <label><span th:text="${self} ? '役割（自分自身の役割は変えられません）' : (${demoUser} ? '役割（デモ用のユーザーの役割は変えられません）' : '役割')">役割</span>
       <select name="role" required>
         <option th:each="r : ${roles}" th:value="${r.code()}" th:text="${r.label()}"
-                th:selected="${r.is(target.role())}" th:disabled="${self and !r.is(target.role())}">役割</option>
+                th:selected="${r.is(target.role())}" th:disabled="${(self or demoUser) and !r.is(target.role())}">役割</option>
       </select>
     </label>
     <label>姓 <input name="familyName" th:value="${target.familyName()}" required maxlength="50"></label>
@@ -46,9 +46,9 @@
         <td th:text="${i.idpSubject() != null ? '登録済み' : '初回ログインで登録'}">アカウント ID</td>
         <td th:text="${i.linkedAt() != null ? #temporals.format(i.linkedAt(), 'yyyy-MM-dd HH:mm') : ''}">結び付けた日時</td>
         <td th:text="${i.lastLoginAt() != null ? #temporals.format(i.lastLoginAt(), 'yyyy-MM-dd HH:mm') : ''}">最終ログイン</td>
-        <!--/* 自分が今ログインに使っている ID サービスの登録は削除できないので、チェックボックスを出さない */-->
+        <!--/* 自分が今ログインに使っている ID サービスの登録と、デモ用のログインの登録は削除できないので、チェックボックスを出さない */-->
         <td class="bulk-delete">
-          <input type="checkbox" name="idpCodes" form="delete-identities" th:unless="${self and i.idpCode() == loginIdp}"
+          <input type="checkbox" name="idpCodes" form="delete-identities" th:unless="${(self and i.idpCode() == loginIdp) or i.demo()}"
                  th:value="${i.idpCode()}" th:aria-label="|${i.idpName()} の登録を削除する|">
         </td>
       </tr>
@@ -65,9 +65,10 @@
 
   <h2>削除</h2>
   <p class="note" th:if="${self}">自分自身は削除できません。</p>
+  <p class="note" th:if="${demoUser and !self}">デモ用のユーザーは削除できません。</p>
   <p class="note" th:if="${lectureCount > 0}"
      th:text="|講義担当になっている講義が ${lectureCount} 件あるため、削除できません。先に講義担当から削除してください。|">講義担当</p>
-  <form method="post" th:if="${!self and lectureCount == 0}" data-confirm-submit="このユーザーを削除しますか？"
+  <form method="post" th:if="${!self and !demoUser and lectureCount == 0}" data-confirm-submit="このユーザーを削除しますか？"
         th:action="@{/users/{id}/delete(id=${target.userId()})}">
     <button type="submit" class="danger outline">このユーザーを削除</button>
   </form>
