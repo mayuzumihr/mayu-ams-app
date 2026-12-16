@@ -37,6 +37,7 @@
   - テーブルは外部キーの依存順に並べる（参照先を先に書く）
   - MySQL 8.4 で警告が出ない書き方にする（整数型の表示幅は書かない、真偽値は `BOOLEAN`、JSON は `JSON` 型）
   - Flyway を導入するときは、その時点の `schema-mysql84.sql` を `V1__init.sql` にする
+  - 変えたら `python3 db/tools/er_diagram.py` で README.md の ER 図を作り直す
 - パスワード・鍵・接続情報をコードや設定ファイルに書かない。環境変数 / Secret Manager を使う
 - 学生の実データ（氏名・学籍番号など）をテストデータやログに含めない
 - `main` へ直接 push しない。ブランチを切って PR を作る
