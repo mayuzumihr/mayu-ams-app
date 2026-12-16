@@ -55,6 +55,33 @@ class LoginController {
      * @param iconUrl ボタンのアイコンの URL（なければ {@code null}）
      */
     record LoginButton(String name, String idpType, String url, String iconUrl) {
+
+        /**
+         * 表示名の本体（「システム管理者として試す（レベル 1：すべての操作）」の「システム管理者として試す」）。
+         * 末尾に全角のかっこの補足がなければ、表示名をそのまま返す。
+         *
+         * @return 表示名の本体
+         */
+        public String title() {
+            int open = detailStart();
+            return open < 0 ? name : name.substring(0, open);
+        }
+
+        /**
+         * 表示名の末尾の全角のかっこの中（「レベル 1：すべての操作」）。デモのボタンでは 2 行目に小さく出す。
+         *
+         * @return かっこの中（なければ {@code null}）
+         */
+        public String detail() {
+            int open = detailStart();
+            return open < 0 ? null : name.substring(open + 1, name.length() - 1);
+        }
+
+        /** 末尾の補足の「（」の位置（表示名が「…（…）」の形でなければ -1）。 */
+        private int detailStart() {
+            int open = name.indexOf('（');
+            return open > 0 && name.endsWith("）") && open < name.length() - 2 ? open : -1;
+        }
     }
 
     /** ボタンのアイコンの置き場所（ログインの前でも見られる /img/ の下）。 */

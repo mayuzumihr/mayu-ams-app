@@ -98,6 +98,10 @@ class DemoDataIntegrationTest extends IntegrationTestBase {
         String page = mvc.perform(get("/login/DEMO")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("デモ情報専門学校（架空）")))
                 .andReturn().getResponse().getContentAsString();
+        // ボタンの表示名は、役割（1 行目）とレベルの説明（2 行目）に分けて出す（長い名前を折り返すため）
+        assertThat(page).contains("<span class=\"demo-title\">システム管理者として試す</span>")
+                .contains("<span class=\"demo-detail\">レベル 1：すべての操作</span>")
+                .contains("login-wide");
         String[][] buttons = {
                 { "DEMO_ADMIN", "システム管理者" }, { "DEMO_STAFF", "教務課職員" }, { "DEMO_CHIEF", "学科長" },
                 { "DEMO_HOMEROOM", "担任教員" }, { "DEMO_TEACHER", "一般教員" }, { "DEMO_PARTTIME", "非常勤講師" } };
