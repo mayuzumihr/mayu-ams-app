@@ -1,7 +1,7 @@
 -- =====================================================================
 -- mayu-ams-app スキーマ（MySQL 8.4 用）
 --
--- 元: ams-migrate/old-schema.sql（MariaDB 11.8 のダンプ）を MySQL 8.4 向けに手直ししたもの。
+-- 元: old-schema.sql（MariaDB 11.8 のダンプ）を MySQL 8.4 向けに手直ししたもの。
 -- 主な変更点:
 --   * 外部キーの参照先が先に作られるよう、テーブルを依存順に並べ替えた（FOREIGN_KEY_CHECKS=0 に頼らない）
 --   * DROP TABLE と MariaDB 固有の /*M!...*/ 記述を削除

@@ -88,7 +88,7 @@ class RateCsvLoadTest {
     }
 
     private void load() throws Exception {
-        new ResourceDatabasePopulator(new FileSystemResource("../ams-migrate/schema-mysql84.sql")).execute(dataSource);
+        new ResourceDatabasePopulator(new FileSystemResource("../db/schema-mysql84.sql")).execute(dataSource);
         new ResourceDatabasePopulator(new ClassPathResource("integration-data.sql")).execute(dataSource);
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             s.execute("SET SESSION foreign_key_checks = 0");

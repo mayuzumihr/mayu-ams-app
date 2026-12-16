@@ -9,12 +9,12 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
-/** PermissionLevel の値が、DB の確認制約 chk_user_roles_level（ams-migrate/schema-mysql84.sql）の範囲と同じこと */
+/** PermissionLevel の値が、DB の確認制約 chk_user_roles_level（db/schema-mysql84.sql）の範囲と同じこと */
 class PermissionLevelTest {
 
     @Test
     void sameAsDbCheck() throws Exception {
-        String ddl = Files.readString(Path.of("../ams-migrate/schema-mysql84.sql"));
+        String ddl = Files.readString(Path.of("../db/schema-mysql84.sql"));
         var check = Pattern.compile("CONSTRAINT `?chk_user_roles_level`? CHECK \\(`?permission_level`? BETWEEN (\\d+) AND (\\d+)\\)")
                 .matcher(ddl);
         assertThat(check.find()).isTrue();

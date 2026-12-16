@@ -11,12 +11,12 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
-/** AttributeTarget の値が、DB の確認制約 chk_attribute_definitions_target（ams-migrate/schema-mysql84.sql）の値と同じこと */
+/** AttributeTarget の値が、DB の確認制約 chk_attribute_definitions_target（db/schema-mysql84.sql）の値と同じこと */
 class AttributeTargetTest {
 
     @Test
     void sameAsDbCheck() throws Exception {
-        String ddl = Files.readString(Path.of("../ams-migrate/schema-mysql84.sql"));
+        String ddl = Files.readString(Path.of("../db/schema-mysql84.sql"));
         var check = Pattern.compile("CONSTRAINT `?chk_attribute_definitions_target`? CHECK \\(`?target_type`? IN \\(([^)]*)\\)\\)")
                 .matcher(ddl);
         assertThat(check.find()).isTrue();

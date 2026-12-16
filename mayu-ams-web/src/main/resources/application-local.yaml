@@ -7,7 +7,7 @@ ams:
     # 開発用のログインで、ログインしたことにするテナントとユーザー（LocalLoginFilter）。
     # 環境変数 AMS_LOCAL_TENANTCODE・AMS_LOCAL_USERID で変えられる
     tenant-code: NEEC
-    # 匿名化したデータ（ams-migrate/tools/AnonymizeDump.java）では、ユーザー ID は userNNNNN。user00409 はシステム管理者
+    # 匿名化したデータでは、ユーザー ID は userNNNNN。user00409 はシステム管理者
     user-id: user00409
 server:
   # 開発用のログイン（指定したユーザーとしてログインしたことにする）を、この PC（Dev Container）の中からだけ使えるようにする
